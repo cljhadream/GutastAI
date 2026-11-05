@@ -51,6 +51,7 @@ Gutast AI 的官方网站与内容矩阵，面向重度 AI Coding 使用者，�
 | Claude Pro 充值教程 | [claude-pro-recharge-guide](https://www.gutast.com/blog/claude-pro-recharge-guide.html) |
 | Claude Pro 充值渠道对比（含代充风险） | [claude-pro-recharge-comparison](https://www.gutast.com/blog/claude-pro-recharge-comparison.html) |
 | Claude Pro 支付方式指南 | [claude-pro-payment-guide](https://www.gutast.com/blog/claude-pro-payment-guide.html) |
+| Claude 充值 KYC 实名验证自查 | [claude-kyc-verification-guide](https://www.gutast.com/blog/claude-kyc-verification-guide.html) |
 | Claude 订阅套餐对比（Pro / Max 5x / 20x） | [claude-subscription-plan-guide](https://www.gutast.com/blog/claude-subscription-plan-guide.html) |
 | Claude Code IPv6 连接问题排查 | [claude-code-ipv6-issue](https://www.gutast.com/blog/claude-code-ipv6-issue.html) |
 | Claude Code 时区风控自查 | [claude-code-timezone-risk-check](https://www.gutast.com/blog/claude-code-timezone-risk-check.html) |

@@ -149,4 +149,11 @@
     <loc>https://www.gutast.com/blog/claude-phone-verification-guide</loc>
     <lastmod>2026-10-30</lastmod>
   </url>
+  <!-- Blog article: created 2026-11-05 (Claude recharge KYC self-check: what
+       KYC is, why it triggers at checkout, and a three-step DevTools method to
+       read kyc_status; leads to /claude-code and /claude-ip). -->
+  <url>
+    <loc>https://www.gutast.com/blog/claude-kyc-verification-guide</loc>
+    <lastmod>2026-11-05</lastmod>
+  </url>
 </urlset>

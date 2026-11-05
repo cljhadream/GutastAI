@@ -121,6 +121,7 @@ const GUIDE_GROUPS: { title: string; links: { href: string; label: string }[] }[
       // One-stop tutorial targeting "Claude 充值教程" queries; hub-links the
       // two deep-dives above instead of repeating their detail sections.
       { href: '/blog/claude-pro-recharge-tutorial', label: 'Pro 充值教程' },
+      { href: '/blog/claude-kyc-verification-guide', label: '充值 KYC 自查' },
     ],
   },
   {

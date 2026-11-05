@@ -11,6 +11,7 @@
 | 03 | [我的踩坑实录：为什么换了 IP 还是被认出来？搞懂机房 IP 和住宅 IP 的"出身"](./datacenter-ip-vs-home-ip/README.md) | ASN 是 IP 的户口：三层判定讲透"换 IP 没用"的原因，附三种 IP 出身对比和三条选择原则 |
 | 04 | [我的账单复盘：Claude Code 一个晚上到底花多少钱？把 Token 计费拆开给你看](./claude-code-token-cost/README.md) | Token 计费原理：为什么聊得越久每句越贵，附省钱四招和可以照抄的提示词 |
 | 05 | [我的注册整理：把"注册 Claude"拆成三步，新手照着走就行](./claude-signup-three-steps/README.md) | 注册全流程：稳网络（美国住宅 IP）→ 备手机号（两条路线和风险）→ 正式注册，附每步可照抄的清单 |
+| 06 | [我的充值自查：Claude 充值弹 KYC 验证？先花三分钟看你的号要不要](./claude-kyc-status-check/README.md) | KYC 是什么、为什么充值时突然要，附开发者工具查 `kyc_status` 的三步自查和结果判读 |
 
 ## 相关资源
 
