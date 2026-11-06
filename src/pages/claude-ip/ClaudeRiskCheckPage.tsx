@@ -133,7 +133,7 @@ function StandaloneShell({ children }: { children: ReactNode }) {
               <span className="relative flex items-center justify-center">
                 <span className="absolute h-9 w-9 animate-ping rounded-full bg-hyper-orange opacity-20" />
                 <img
-                  src="/UI/logo/300_300.webp"
+                  src="/UI/logo/72_72.webp"
                   alt="Gutast AI Logo"
                   className="relative h-8 w-8 rounded-lg object-contain transition group-hover:scale-105"
                 />

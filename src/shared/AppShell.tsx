@@ -272,7 +272,7 @@ export default function AppShell({ children, currentPage }: AppShellProps) {
                 <span className="relative flex items-center justify-center">
                   <span className="absolute h-9 w-9 animate-ping rounded-full bg-hyper-orange opacity-20" />
                   <img
-                    src="/UI/logo/300_300.webp"
+                    src="/UI/logo/72_72.webp"
                     alt="Gutast AI Logo"
                     className="relative h-8 w-8 rounded-lg object-contain transition group-hover:scale-105"
                   />
@@ -342,7 +342,7 @@ export default function AppShell({ children, currentPage }: AppShellProps) {
                 <div className="col-span-2 md:col-span-5">
                   <a href="/" className="inline-flex items-center gap-3" aria-label="Gutast AI 首页">
                     <img
-                      src="/UI/logo/300_300.webp"
+                      src="/UI/logo/72_72.webp"
                       alt="Gutast AI Logo"
                       className="h-9 w-9 rounded-lg object-contain"
                     />
