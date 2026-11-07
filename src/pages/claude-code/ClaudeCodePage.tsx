@@ -337,7 +337,7 @@ export default function ClaudeCodePage() {
               <div className="mb-1 font-mono text-xs font-bold uppercase tracking-widest text-hyper-orange">
                 ALSO AVAILABLE
               </div>
-              <h2 className="text-lg font-black tracking-tight">ChatGPT Plus / Codex 官方充值 · ¥145 起</h2>
+              <h2 className="text-lg font-black tracking-tight">ChatGPT Plus / Codex 官方充值 · ¥135 起</h2>
               <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                 {/* Product-scoped: the demo video records ChatGPT only. */}
                 自有账号零密码办理，附 ChatGPT 充值实录视频与防坑对比，附数电发票。

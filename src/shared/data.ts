@@ -34,10 +34,10 @@ export const CHATGPT_PLANS: Plan[] = [
   {
     label: 'Daily Driver',
     name: 'Codex Plus',
-    price: 145,
+    price: 135,
     desc: '官方标配独立算力，自用账号直接升级，零密码接入，日常高频写代码与架构思考助手。',
     cta: '添加企微 · 办理 Plus',
-    service: 'Codex Plus（¥145/月）',
+    service: 'Codex Plus（¥135/月）',
   },
   {
     label: 'Heavy Computing',
@@ -52,10 +52,10 @@ export const CHATGPT_PLANS: Plan[] = [
   {
     label: 'Team & Enterprise',
     name: 'Codex Pro 20X',
-    price: 1280,
+    price: 1180,
     desc: '20 倍极限顶配算力专席，研发团队全天候无限制重度调度，支持对公打款与开具发票。',
     cta: '添加企微 · 咨询 20X 现席',
-    service: 'Codex Pro 20X（¥1280/月）',
+    service: 'Codex Pro 20X（¥1180/月）',
   },
 ];
 

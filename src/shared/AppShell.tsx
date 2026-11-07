@@ -195,6 +195,9 @@ export default function AppShell({ children, currentPage }: AppShellProps) {
   // Service name of the currently open modal; null = closed.
   const [modalService, setModalService] = useState<string | null>(null);
   const [scrolled, setScrolled] = useState(false);
+  // Mobile hamburger menu: the desktop nav is hidden below md, so this panel
+  // is the only way to reach the product links on phones.
+  const [navOpen, setNavOpen] = useState(false);
 
   // Signal the build-time prerenderer that React has committed the full DOM,
   // so the crawler-visible HTML snapshot is captured after render (SEO R1).
@@ -307,8 +310,8 @@ export default function AppShell({ children, currentPage }: AppShellProps) {
                 })}
               </nav>
 
-              {/* Controls */}
-              <div className="flex items-center gap-3.5">
+              {/* Controls: hamburger first so the CTA stays closest to the thumb */}
+              <div className="flex items-center gap-2.5 sm:gap-3.5">
                 <button
                   type="button"
                   onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
@@ -322,13 +325,56 @@ export default function AppShell({ children, currentPage }: AppShellProps) {
                 <button
                   type="button"
                   onClick={() => openModal('客服专席')}
-                  className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-wechat to-wechat-dark px-5 py-2.5 text-sm font-bold text-white shadow-glow-wechat transition hover:shadow-glow-wechat-lg active:scale-95"
+                  className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-wechat to-wechat-dark px-4 py-2.5 text-sm font-bold text-white shadow-glow-wechat transition hover:shadow-glow-wechat-lg active:scale-95 sm:px-5"
                 >
                   <WechatIcon className="h-5 w-5" />
-                  <span>微信扫码咨询</span>
+                  {/* Label hidden on the narrowest screens to keep the header row from overflowing */}
+                  <span className="hidden sm:inline">微信扫码咨询</span>
+                </button>
+
+                {/* Mobile-only hamburger toggling the product nav panel below */}
+                <button
+                  type="button"
+                  onClick={() => setNavOpen((v) => !v)}
+                  className="rounded-xl border border-hyper-lightBorder p-2.5 text-slate-600 shadow-sm transition hover:border-hyper-orange/50 active:scale-95 md:hidden dark:border-hyper-darkBorder dark:text-slate-300"
+                  title={navOpen ? '关闭导航' : '打开导航'}
+                  aria-label={navOpen ? '关闭导航' : '打开导航'}
+                  aria-expanded={navOpen}
+                >
+                  {navOpen ? '✕' : '☰'}
                 </button>
               </div>
             </div>
+
+            {/* Mobile nav panel: mirrors the desktop links; tap a link to navigate
+                and collapse. Rendered inside <header> so it sticks with it. */}
+            {navOpen && (
+              <nav
+                aria-label="产品导航"
+                className="max-h-[calc(100vh-4rem)] overflow-y-auto border-t border-hyper-lightBorder bg-hyper-lightBg/95 px-4 py-3 backdrop-blur-xl md:hidden dark:border-hyper-darkBorder dark:bg-hyper-darkBg/95"
+              >
+                <ul className="space-y-1">
+                  {NAV_LINKS.map((link) => {
+                    const active = isActive(link.href, currentPage);
+                    return (
+                      <li key={link.href}>
+                        <a
+                          href={link.href}
+                          aria-current={active ? 'page' : undefined}
+                          onClick={() => setNavOpen(false)}
+                          className={`flex items-center justify-between gap-2 rounded-xl px-3 py-3 text-base font-semibold transition hover:bg-hyper-orange/10 hover:text-hyper-orange ${
+                            active ? 'text-hyper-orange' : 'text-slate-700 dark:text-slate-200'
+                          }`}
+                        >
+                          <span>{link.label}</span>
+                          {link.pulse && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />}
+                        </a>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </nav>
+            )}
           </header>
 
           <main>{children}</main>
@@ -484,7 +530,7 @@ export default function AppShell({ children, currentPage }: AppShellProps) {
               className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-wechat to-wechat-dark py-3.5 text-sm font-extrabold text-white shadow-glow-wechat active:scale-95"
             >
               <WechatIcon className="h-5 w-5" />
-              微信扫码 · ¥145 起办理
+              微信扫码 · ¥135 起办理
               <span className="rounded-md bg-black/20 px-2 py-0.5 font-mono text-[11px] font-medium opacity-90">无需密码 · 几分钟到账</span>
             </button>
           </div>
