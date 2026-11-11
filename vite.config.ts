@@ -28,6 +28,75 @@ function landingPageIndexes(routes: string[]): Plugin {
   };
 }
 
+// ---------------------------------------------------------------------------
+// Prerender snapshot writeback — workaround for a Rollup 4 asset collision.
+//
+// @prerenderer/rollup-plugin re-emits each route's rendered HTML as
+// `<route>/index.html`. In Rollup 4, `finalizeAdditionalAsset` silently
+// DROPS the new source when an asset with that fileName already exists in
+// the bundle (it only merges metadata). Landing pages always collide because
+// rollupOptions.input already produced those files; only the root
+// index.html survives because the plugin deletes it before re-emitting.
+//
+// Fix: capture each snapshot in the prerender `postProcess` hook, then — in
+// a post-order generateBundle declared AFTER the prerender plugin, i.e.
+// right after rendering finished — copy the snapshot source onto the
+// existing bundle assets and assert every route made it through. A missing
+// or empty snapshot now FAILS the build instead of silently shipping
+// template shells to crawlers.
+const prerenderSnapshots = new Map<string, string>();
+const prerenderRoutes = ['/', '/chatgpt-plus', '/claude-code', '/claude-max', '/faq', '/claude-ip'];
+
+const routeToOutputPath = (route: string): string =>
+  route === '/' ? 'index.html' : `${route.slice(1)}/index.html`;
+
+function prerenderSnapshotWriteback(): Plugin {
+  return {
+    name: 'prerender-snapshot-writeback',
+    generateBundle: {
+      order: 'post',
+      handler(_options, bundle) {
+        const missing = prerenderRoutes.filter(r => !prerenderSnapshots.has(r));
+        if (missing.length > 0) {
+          throw new Error(
+            `[prerender-snapshot-writeback] No rendered snapshot for: ${missing.join(', ')}. ` +
+            'Did every route dispatch its "render-event" (see src/shared/AppShell.tsx)?',
+          );
+        }
+        for (const route of prerenderRoutes) {
+          const fileName = routeToOutputPath(route);
+          const html = prerenderSnapshots.get(route)!;
+          if (!html.trim()) {
+            throw new Error(`[prerender-snapshot-writeback] Snapshot for ${route} is empty.`);
+          }
+          // All 6 templates mount React into an empty <div id="root"></div>;
+          // once React renders, that exact string is gone. Finding it in the
+          // snapshot means the app never mounted — a blank shell for crawlers.
+          if (html.includes('<div id="root"></div>')) {
+            throw new Error(
+              `[prerender-snapshot-writeback] Snapshot for ${route} still has an empty #root — ` +
+              'React never mounted during prerendering.',
+            );
+          }
+          const entry = bundle[fileName];
+          if (!entry || entry.type !== 'asset') {
+            throw new Error(
+              `[prerender-snapshot-writeback] Expected asset "${fileName}" in the bundle. ` +
+              'Did rollupOptions.input or the prerender route list change?',
+            );
+          }
+          // Force the snapshot into the bundle asset. For landing pages this
+          // replaces the template the prerender re-emit couldn't; for the
+          // root route it is an idempotent rewrite of the same snapshot.
+          entry.source = html;
+          console.log(`[prerender] ${fileName} ← snapshot (${html.length} bytes)`);
+        }
+        prerenderSnapshots.clear();
+      },
+    },
+  };
+}
+
 // https://vitejs.dev/config/
 export default defineConfig({
   // Multi-page app: one HTML template per landing page. Each template owns its
@@ -60,7 +129,7 @@ export default defineConfig({
     // snapshot is written to dist/<route>/index.html — which matches how
     // Cloudflare Pages maps extensionless URLs to directory index files.
     prerender({
-      routes: ['/', '/chatgpt-plus', '/claude-code', '/claude-max', '/faq', '/claude-ip'],
+      routes: prerenderRoutes,
       renderer: '@prerenderer/renderer-puppeteer',
       rendererOptions: {
         // Dispatched from AppShell after the first React commit
@@ -72,7 +141,12 @@ export default defineConfig({
         renderedRoute.html = renderedRoute.html
           .replace(/http:/g, 'https:')
           .replace(/(https:\/\/)?localhost:\d+/g, 'https://www.gutast.com');
+        // Capture for prerenderSnapshotWriteback (see comment above).
+        prerenderSnapshots.set(renderedRoute.route, renderedRoute.html);
       },
     }),
+    // MUST stay after prerender(...): rendering happens in the prerender
+    // plugin's generateBundle; this consumes the captured snapshots.
+    prerenderSnapshotWriteback(),
   ],
 });

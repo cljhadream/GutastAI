@@ -1,0 +1,15 @@
+# Canonical URL consistency (SEO): the extensionless URL is the canonical
+# form used in <link rel="canonical">, sitemap.xml and every internal link.
+# Cloudflare Pages normally maps /route -> /route/index.html and issues an
+# implicit 308 to the trailing-slash form, so the canonical URL itself would
+# redirect — a signal-diluting mismatch for Google/Bing. These 200 rewrites
+# serve the same prerendered asset directly: the canonical URL responds 200
+# with no redirect hop.
+#
+# Docs: https://developers.cloudflare.com/pages/configuration/redirects/
+/chatgpt-plus /chatgpt-plus/index.html 200
+/claude-code /claude-code/index.html 200
+/claude-max /claude-max/index.html 200
+/faq /faq/index.html 200
+/claude-ip /claude-ip/index.html 200
+
