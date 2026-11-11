@@ -420,9 +420,14 @@ export default function AppShell({ children, currentPage }: AppShellProps) {
               {/* Guide directory: blog articles grouped by topic for scanability
                   (keyword-rich internal links, SEO) */}
               <div className="border-t border-hyper-lightBorder py-10 dark:border-hyper-darkBorder">
-                <h2 className="font-mono text-[11px] font-bold tracking-wider text-slate-500 uppercase dark:text-slate-400">
-                  开发者指南
-                </h2>
+                <div className="flex items-baseline justify-between gap-4">
+                  <h2 className="font-mono text-[11px] font-bold tracking-wider text-slate-500 uppercase dark:text-slate-400">
+                    开发者指南
+                  </h2>
+                  <a href="/blog" className="font-mono text-[11px] text-slate-500 transition hover:text-hyper-orange dark:text-slate-400">
+                    全部 14 篇 →
+                  </a>
+                </div>
                 <div className="mt-6 grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
                   {GUIDE_GROUPS.map((group) => (
                     <section key={group.title} aria-label={group.title}>

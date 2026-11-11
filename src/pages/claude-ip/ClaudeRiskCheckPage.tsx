@@ -269,6 +269,14 @@ const FAQ_ITEMS: { q: string; a: string }[] = [
     q: 'Claude Code 也走这个出口吗？',
     a: '不一定。本页测的是浏览器的线路；Claude Code 命令行默认不读系统代理，需要设置 HTTPS_PROXY 或使用 TUN 模式才会走同一出口。',
   },
+  {
+    q: '一个 IP 背后有多少人共用，能查出来吗？',
+    a: '本站不提供共享人数统计——那需要运营商级流量数据，外部工具给出的也只是估算。可以用两个间接信号判断：第三方情报里的滥用记录，以及出口是否属于机房段。要长期稳定使用，静态独享住宅 IP 比共享池可控得多。',
+  },
+  {
+    q: '和 ping0.cc、IPPure 这类工具有什么区别？',
+    a: 'ping0.cc 强在 IP 库规模与历史数据（ASN、BGP、注册地、共享人数估算），适合查 IP 归属；IPPure 提供单一的纯净度系数，本页已嵌入其官方卡片作参考。本页的差异是围绕 Claude 场景做浏览器侧检测：三条线路的出口对照、时区与语言一致性、WebRTC 泄露。三者不冲突，可以组合使用。',
+  },
 ];
 
 // "检测原理" section: one short paragraph per check, prerendered for crawlers.
@@ -296,6 +304,111 @@ const PRINCIPLES: { title: string; body: string }[] = [
   {
     title: '环境信息会外发吗',
     body: '时区、语言、操作系统、浏览器、Cookie 状态与 Canvas / WebGL 指纹都只在你的浏览器本地读取，用于核对环境指纹与出口是否一致，不会发送到任何服务器。',
+  },
+];
+
+// "IP 类型 × 适用场景" matrix (static, prerendered). Editorial reference
+// content only — every row is industry-level knowledge, no per-visitor data.
+const IP_TYPE_ROWS: { type: string; feature: string; impact: string; scene: string }[] = [
+  {
+    type: '原生住宅 IP（静态独享）',
+    feature: '运营商直接分配给家庭宽带用户，注册国家与实际所在地一致，地址长期固定、只归你使用',
+    impact: '可信度最高，各项风控信号与真实家庭用户一致',
+    scene: 'Claude / ChatGPT 等 AI 应用、TikTok 与跨境电商店铺后台、支付类账号',
+  },
+  {
+    type: '住宅 IP（共享池 / 动态）',
+    feature: '同样来自家庭宽带，但同一 IP 背后有多个用户轮换使用',
+    impact: '本身可信，但同池其他用户的滥用记录会连累整段信誉',
+    scene: '流媒体解锁、社媒浏览、多账号矩阵起步阶段',
+  },
+  {
+    type: '双 ISP / 家宽机房混合',
+    feature: '机房托管但登记在 ISP 网段，属性介于住宅与机房之间',
+    impact: '部分平台按机房处理，风险中等，取决于 IP 段的历史记录',
+    scene: '预算有限的长期代理、对稳定性要求高于纯净度的场景',
+  },
+  {
+    type: '机房 IP / IDC',
+    feature: '云服务器、VPS、CDN 等数据中心网段，常被代理与自动化程序使用',
+    impact: '多数平台重点风控，登录或注册时更容易触发验证与限制',
+    scene: '爬虫、跨境电商比价、API 中转（不适合注册与支付）',
+  },
+  {
+    type: '移动 IP（4G / 5G）',
+    feature: '运营商蜂窝网络出口，IP 池大、切换频繁',
+    impact: '单次可信度尚可，但短时间内跳变过多本身就会成为异常信号',
+    scene: '移动端页面测试、短时任务，不适合长期固定登录',
+  },
+  {
+    type: 'VPN / 公开代理 / Tor',
+    feature: '公开售卖或免费的代理出口，滥用率与扫描记录集中',
+    impact: '命中即高风险，多数平台直接拦截或强制人机验证',
+    scene: '临时查资料；注册、支付、长期使用都不建议',
+  },
+];
+
+// Capability comparison against the two tools visitors most often ask about.
+// Only public, verifiable claims — "未在公开页面提供" means just that.
+const TOOL_COMPARISON: {
+  capability: string;
+  ours: string;
+  ping0: string;
+  ippure: string;
+}[] = [
+  {
+    capability: '风控值 / 纯净度评分',
+    ours: '风险评分 0–100（第三方情报推算）',
+    ping0: '风控值百分比 + 纯净度标签',
+    ippure: 'IPPure 系数（官方卡片）',
+  },
+  {
+    capability: '原生 IP / 广播 IP 判定',
+    ours: '有（RIR 注册地与定位比对）',
+    ping0: '有',
+    ippure: '未在公开页面展示',
+  },
+  {
+    capability: 'IP 类型（住宅 / 机房 / 移动）',
+    ours: '有，并计入检测结论',
+    ping0: '有',
+    ippure: '以系数结果体现',
+  },
+  {
+    capability: '共享人数估算',
+    ours: '不提供（缺运营商级数据，不猜）',
+    ping0: '有（区间估算）',
+    ippure: '不提供',
+  },
+  {
+    capability: 'ASN / BGP / 注册地历史',
+    ours: '仅显示当前 ASN 与所有者',
+    ping0: '有（历史时间线）',
+    ippure: '不提供',
+  },
+  {
+    capability: 'WebRTC 泄露检测',
+    ours: '有',
+    ping0: '未在公开页面提供',
+    ippure: '不提供',
+  },
+  {
+    capability: '时区 / 语言与出口一致性',
+    ours: '有',
+    ping0: '未在公开页面提供',
+    ippure: '不提供',
+  },
+  {
+    capability: 'Claude 三线路出口对照',
+    ours: '有（国内直连 / CF 默认 / Claude）',
+    ping0: '不提供',
+    ippure: '不提供',
+  },
+  {
+    capability: '使用门槛',
+    ours: '免费、无需登录，仅 Claude 出口 IP 发到本站接口',
+    ping0: '免费、无需登录',
+    ippure: '免费、第三方官方卡片',
   },
 ];
 
@@ -1423,6 +1536,52 @@ export default function ClaudeRiskCheckPage() {
           </p>
         </section>
 
+        {/* ===== IP 类型 × 适用场景 matrix: static reference content, prerendered
+            for crawlers and for readers deciding whether to swap the exit ===== */}
+        <section className={CARD_CLS}>
+          <h2 className="mb-2 flex items-center gap-2.5 text-lg font-black tracking-tight">
+            <span className="h-4 w-1 rounded-full bg-sky-500" />
+            IP 类型与适用场景对照
+          </h2>
+          <p className="mb-4 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+            同样是「能上网的 IP」，平台给的风控待遇差得很远。下面这张表把常见 IP
+            类型、它们在 Claude 等平台眼里的可信度，以及各自适合的场景列在一起，方便你对着上面的检测结果判断要不要换出口。
+          </p>
+          <div className="-mx-2 overflow-x-auto px-2">
+            <table className="w-full min-w-[720px] border-collapse text-sm">
+              <thead>
+                <tr className="text-left text-xs text-slate-500 dark:text-slate-400">
+                  <th className="border-b border-hyper-lightBorder py-2 pr-4 font-bold dark:border-hyper-darkBorder">
+                    IP 类型
+                  </th>
+                  <th className="border-b border-hyper-lightBorder py-2 pr-4 font-bold dark:border-hyper-darkBorder">
+                    特征
+                  </th>
+                  <th className="border-b border-hyper-lightBorder py-2 pr-4 font-bold dark:border-hyper-darkBorder">
+                    对 Claude 的影响
+                  </th>
+                  <th className="border-b border-hyper-lightBorder py-2 font-bold dark:border-hyper-darkBorder">
+                    适用场景
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="align-top">
+                {IP_TYPE_ROWS.map((row) => (
+                  <tr key={row.type} className="border-b border-hyper-lightBorder/60 last:border-b-0 dark:border-hyper-darkBorder/60">
+                    <td className="py-2.5 pr-4 font-bold text-slate-900 dark:text-white">{row.type}</td>
+                    <td className="py-2.5 pr-4 text-slate-500 dark:text-slate-400">{row.feature}</td>
+                    <td className="py-2.5 pr-4 text-slate-500 dark:text-slate-400">{row.impact}</td>
+                    <td className="py-2.5 text-slate-500 dark:text-slate-400">{row.scene}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-4 text-xs leading-relaxed text-slate-400 dark:text-slate-500">
+            关于「共享人数」：一个 IP 背后同时有多少人在用，取决于代理商是否独享。本站不去估算这个数字——那需要运营商级流量数据，外部工具给出的也只是推断值；可以看两个间接信号：第三方情报中的滥用记录，以及出口是否属于机房段。长期使用的话，静态独享住宅 IP 比共享池可控得多。
+          </p>
+        </section>
+
         {/* ================= Connectivity (R14, R15, R16) ================= */}
         <section className={CARD_CLS}>
           <h2 className="mb-4 flex items-center gap-2.5 text-lg font-black tracking-tight">
@@ -1636,6 +1795,46 @@ export default function ClaudeRiskCheckPage() {
             ))}
           </div>
         </details>
+
+        {/* ===== Tool comparison: static reference content, prerendered ===== */}
+        <section className={CARD_CLS}>
+          <h2 className="mb-2 flex items-center gap-2.5 text-lg font-black tracking-tight">
+            <span className="h-4 w-1 rounded-full bg-sky-500" />
+            和通用 IP 查询工具怎么选
+          </h2>
+          <p className="mb-4 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+            查 IP 归属地、看历史记录，和判断「这个出口能不能放心登录 Claude」是两件事。下面按能力把本站与 ping0.cc、IPPure
+            放在一起对照，你需要哪一项就取哪一项，不必二选一。
+          </p>
+          <div className="-mx-2 overflow-x-auto px-2">
+            <table className="w-full min-w-[640px] border-collapse text-sm">
+              <thead>
+                <tr className="text-left text-xs text-slate-500 dark:text-slate-400">
+                  <th className="border-b border-hyper-lightBorder py-2 pr-4 font-bold dark:border-hyper-darkBorder">能力</th>
+                  <th className="border-b border-hyper-lightBorder py-2 pr-4 font-bold dark:border-hyper-darkBorder">本站</th>
+                  <th className="border-b border-hyper-lightBorder py-2 pr-4 font-bold dark:border-hyper-darkBorder">ping0.cc</th>
+                  <th className="border-b border-hyper-lightBorder py-2 font-bold dark:border-hyper-darkBorder">IPPure</th>
+                </tr>
+              </thead>
+              <tbody className="align-top">
+                {TOOL_COMPARISON.map((row) => (
+                  <tr key={row.capability} className="border-b border-hyper-lightBorder/60 last:border-b-0 dark:border-hyper-darkBorder/60">
+                    <td className="py-2.5 pr-4 font-semibold text-slate-900 dark:text-white">{row.capability}</td>
+                    <td className="py-2.5 pr-4 text-slate-500 dark:text-slate-400">{row.ours}</td>
+                    <td className="py-2.5 pr-4 text-slate-500 dark:text-slate-400">{row.ping0}</td>
+                    <td className="py-2.5 text-slate-500 dark:text-slate-400">{row.ippure}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-4 text-xs leading-relaxed text-slate-400 dark:text-slate-500">
+            怎么用最省事：先用 ping0.cc 这类通用库确认 IP 本身干净（归属地、原生 IP、是否命中滥用记录），再回本页确认浏览器侧没有露馅——时区、语言、WebRTC 和三条线路的出口必须互相自洽。两边都过，才算真正干净。
+          </p>
+          <p className="mt-2 text-xs leading-relaxed text-slate-400 dark:text-slate-500">
+            对照基于各工具公开页面（2026 年 11 月核对），功能以官方实际提供为准；本页不评价工具的收费与商业条款。
+          </p>
+        </section>
 
         {/* ================= FAQ (mirrors the JSON-LD verbatim) ================= */}
         <section>

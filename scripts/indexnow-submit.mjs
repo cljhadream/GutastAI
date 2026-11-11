@@ -5,8 +5,8 @@
 //   node scripts/indexnow-submit.mjs                # 提交 public/sitemap.xml 全部 URL
 //   node scripts/indexnow-submit.mjs <url> [url...] # 只提交指定 URL
 //
-// 前置条件: 密钥文件 public/indexnow-<key>.txt 必须已随部署上线
-// (https://www.gutast.com/indexnow-<key>.txt 返回 200), 否则引擎校验失败。
+// 前置条件: 密钥文件 public/<key>.txt 必须已随部署上线
+// (https://www.gutast.com/<key>.txt 返回 200), 否则引擎校验失败。
 // 建议: 每次 deploy 验证通过后跑一次 npm run indexnow。
 
 import { readdirSync, readFileSync } from 'node:fs';
@@ -16,15 +16,16 @@ const HOST = 'https://www.gutast.com';
 const ENDPOINT = 'https://api.indexnow.org/indexnow';
 const SITEMAP = new URL('../public/sitemap.xml', import.meta.url);
 
-// 密钥保存在 public/indexnow-<key>.txt（文件内容 = 密钥本身），从文件名推导，
-// 避免脚本与密钥两处维护。
+// 密钥保存在 public/<key>.txt（文件内容 = 密钥本身），从文件名推导，
+// 避免脚本与密钥两处维护。Bing 后台生成密钥后要求托管在站点根目录的
+// <key>.txt，因此文件名不带前缀。
 const publicDir = new URL('../public/', import.meta.url);
-const keyFile = readdirSync(publicDir).find((f) => /^indexnow-[0-9a-f]{32}\.txt$/.test(f));
+const keyFile = readdirSync(publicDir).find((f) => /^[0-9a-f]{32}\.txt$/.test(f));
 if (!keyFile) {
-  console.error('未找到 public/indexnow-<key>.txt 密钥文件');
+  console.error('未找到 public/<key>.txt 密钥文件');
   process.exit(1);
 }
-const key = keyFile.match(/^indexnow-([0-9a-f]{32})\.txt$/)[1];
+const key = keyFile.replace(/\.txt$/, '');
 const keyLocation = `${HOST}/${keyFile}`;
 
 // 收集待提交 URL: 命令行参数优先，否则解析 sitemap 的全部 <loc>。

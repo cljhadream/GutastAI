@@ -53,7 +53,7 @@
        side IP risk tool); 2026-10-22: check summary panel + two FAQs. -->
   <url>
     <loc>https://www.gutast.com/claude-ip</loc>
-    <lastmod>2026-10-26</lastmod>
+    <lastmod>2026-11-11</lastmod>
   </url>
   <!-- Legal pages: content created 2026-10-13. -->
   <url>
@@ -67,6 +67,13 @@
   <url>
     <loc>https://www.gutast.com/privacy-policy</loc>
     <lastmod>2026-10-26</lastmod>
+  </url>
+  <!-- Blog hub: static index listing every article, created 2026-11-11.
+       Without it the 14 articles had no crawlable parent page (only the
+       React nav linked to them). -->
+  <url>
+    <loc>https://www.gutast.com/blog</loc>
+    <lastmod>2026-11-11</lastmod>
   </url>
   <!-- Blog articles: created 2026-10-13 (site launch). Update only the
        article actually revised. -->
@@ -131,5 +138,15 @@
   <url>
     <loc>https://www.gutast.com/blog/claude-pro-recharge-tutorial</loc>
     <lastmod>2026-10-27</lastmod>
+  </url>
+  <!-- Blog articles: created 2026-10-30. These two shipped after the sitemap
+       block above was last edited and were missing from it until 2026-11-11. -->
+  <url>
+    <loc>https://www.gutast.com/blog/claude-home-ip-setup-guide</loc>
+    <lastmod>2026-10-30</lastmod>
+  </url>
+  <url>
+    <loc>https://www.gutast.com/blog/claude-phone-verification-guide</loc>
+    <lastmod>2026-10-30</lastmod>
   </url>
 </urlset>

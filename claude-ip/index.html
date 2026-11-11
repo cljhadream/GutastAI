@@ -196,6 +196,22 @@
                   "@type": "Answer",
                   "text": "不一定。本页测的是浏览器的线路；Claude Code 命令行默认不读系统代理，需要设置 HTTPS_PROXY 或使用 TUN 模式才会走同一出口。"
                 }
+              },
+              {
+                "@type": "Question",
+                "name": "一个 IP 背后有多少人共用，能查出来吗？",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "本站不提供共享人数统计——那需要运营商级流量数据，外部工具给出的也只是估算。可以用两个间接信号判断：第三方情报里的滥用记录，以及出口是否属于机房段。要长期稳定使用，静态独享住宅 IP 比共享池可控得多。"
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "和 ping0.cc、IPPure 这类工具有什么区别？",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "ping0.cc 强在 IP 库规模与历史数据（ASN、BGP、注册地、共享人数估算），适合查 IP 归属；IPPure 提供单一的纯净度系数，本页已嵌入其官方卡片作参考。本页的差异是围绕 Claude 场景做浏览器侧检测：三条线路的出口对照、时区与语言一致性、WebRTC 泄露。三者不冲突，可以组合使用。"
+                }
               }
             ]
           }

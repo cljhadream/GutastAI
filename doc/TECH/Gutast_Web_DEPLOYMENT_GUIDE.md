@@ -1,6 +1,6 @@
 # Gutast AI (gutast.com) 部署指南
 
-**文档状态：** 已实施 V1.0（SEO P0/P1 优化：构建时预渲染、robots/sitemap、JSON-LD、社交分享图、FAQ）；V1.1 新增 Claude IP 风险检测（`/claude-ip` + `/api/ip/*` Pages Function，含密钥与 WAF 配置）；V1.2 更新构建自检命令（多页面预渲染断言）；V1.3 新增 canonical 一致性重写（`public/_redirects`）与 Bing IndexNow 即时提交（`npm run indexnow`）；V1.4 修复 Rollup 4 预渲染快照丢失（`prerenderSnapshotWriteback` 插件，见第 1 节），并修正 `_redirects` 本地验证说明（见第 7 节）
+**文档状态：** 已实施 V1.0（SEO P0/P1 优化：构建时预渲染、robots/sitemap、JSON-LD、社交分享图、FAQ）；V1.1 新增 Claude IP 风险检测（`/claude-ip` + `/api/ip/*` Pages Function，含密钥与 WAF 配置）；V1.2 更新构建自检命令（多页面预渲染断言）；V1.3 新增 canonical 一致性重写（`public/_redirects`）与 Bing IndexNow 即时提交（`npm run indexnow`）；V1.4 修复 Rollup 4 预渲染快照丢失（`prerenderSnapshotWriteback` 插件，见第 1 节），并修正 `_redirects` 本地验证说明（见第 7 节）；V1.5 新增 Bing 站点认证文件与 IndexNow 密钥的托管规范、首次配置与更换流程（见第 5.1 节），IndexNow 密钥改为根目录 `<key>.txt` 标准布局
 **更新日期：** 2026年11月11日
 **部署目标：** https://www.gutast.com/
 **关联变更集：** `openspec/changes/seo-p0-p1-optimization/` · `openspec/changes/claude-risk-check/`
@@ -63,8 +63,8 @@ node -e "const s=require('fs').readFileSync('dist/index.html','utf8'); console.l
 2. **robots.txt 可达**：`https://www.gutast.com/robots.txt` 返回 200，含 `Sitemap: https://www.gutast.com/sitemap.xml`。
 3. **sitemap.xml 可达**：`https://www.gutast.com/sitemap.xml` 返回 200。
 4. **canonical 一致性（V1.3）**：`curl -s -o /dev/null -w "%{http_code}" https://www.gutast.com/chatgpt-plus` 应返回 **200**（而非 308）。五个落地页 `/chatgpt-plus` `/claude-code` `/claude-max` `/faq` `/claude-ip` 全部检查；canonical 指向的无斜杠 URL 必须直接 200，不得再 308 跳转到带斜杠版本（`public/_redirects` 负责，规则见第 7 节）。
-5. **搜索引擎提交**：Google Search Console 提交 sitemap；Bing Webmaster Tools 导入 GSC 站点并提交 sitemap；百度搜索资源平台提交链接（可配合 API/手动推送）。
-6. **Bing IndexNow（V1.3）**：确认 `https://www.gutast.com/indexnow-f8654e6122aa2d2b95c0bc21bbfc9143.txt` 返回 200 后运行 `npm run indexnow`，将全站 URL 即时推送给 Bing（详见第 8 节）。
+5. **搜索引擎提交**：Google Search Console 提交 sitemap；Bing Webmaster Tools 导入 GSC 站点并提交 sitemap（站点所有权用 `BingSiteAuth.xml` 认证，见第 5.1 节）；百度搜索资源平台提交链接（可配合 API/手动推送）。
+6. **Bing IndexNow（V1.3）**：确认 `https://www.gutast.com/d88838edc35a41209b05dfadd23dfda0.txt` 返回 200 后运行 `npm run indexnow`，将全站 URL 即时推送给 Bing（详见第 8 节）。
 7. **Lighthouse SEO 审计**：目标 ≥ 95；同时确认 LCP 元素为首屏文字块而非视频（已通过 video `poster` + `preload="metadata"` 将视频移出 LCP 路径）。
 8. **分享卡片预览**：Slack / Telegram / X 贴链接，确认 1200x630 og-cover.png 与标题正常展示（分享缓存可用各平台 Post Inspector / Card Validator 刷新）。
 
@@ -77,6 +77,49 @@ node -e "const s=require('fs').readFileSync('dist/index.html','utf8'); console.l
 | `public/UI/apple-touch-icon.png` | 180x180 | iOS 桌面图标 |
 | `public/UI/favicon-48.png` | 48x48 | PNG favicon 回退（webp 之外的浏览器） |
 | `public/robots.txt` / `public/sitemap.xml` | — | 爬虫指引；lastmod 随内容更新手动维护 |
+| `public/BingSiteAuth.xml` | Bing 生成的 XML 原文 | Bing Webmaster Tools 站点所有权认证 |
+| `public/d88838edc35a41209b05dfadd23dfda0.txt` | 32 字节，内容 = 密钥本身 | IndexNow 密钥校验 |
+
+### 5.1 Bing 认证文件与 IndexNow 密钥
+
+这两个文件都是「搜索引擎发给你的一次性凭证」，原样放进 `public/` 根目录即可，构建时由 Vite 原样复制进 `dist/`，**不需要改 `vite.config.ts`**。
+
+| 文件 | 校验地址 | 期望响应 |
+| --- | --- | --- |
+| `public/BingSiteAuth.xml` | `https://www.gutast.com/BingSiteAuth.xml` | 200，返回 XML 原文 |
+| `public/<key>.txt` | `https://www.gutast.com/<key>.txt` | 200，返回 32 位密钥 |
+
+**写入规则**（违反任何一条，Bing 验证都会失败）：
+
+- 必须放在 `public/` 根目录，不能改名、不能放子目录；
+- `BingSiteAuth.xml` 内容必须是 Bing 后台给出的 XML 原文（`<users><user>…</user></users>`），逐字节一致，不要格式化、不要加注释；
+- IndexNow 密钥文件名严格等于 `<32 位十六进制>.txt`，文件内容就是这 32 位密钥本身，**不要带换行、引号或 BOM**；
+- 生成方式：`printf '%s' '<key>' > public/<key>.txt`（`echo` 会多一个换行，虽然多数引擎能容忍，但没必要冒险）。
+
+**首次配置流程**：
+
+```bash
+# 1. Bing Webmaster Tools → 添加站点 → 下载 BingSiteAuth.xml
+cp ~/Downloads/BingSiteAuth.xml public/BingSiteAuth.xml
+
+# 2. 同一后台 → IndexNow → 生成 API Key
+printf '%s' '<key>' > public/<key>.txt
+
+# 3. 构建部署
+npm run build && npm run deploy
+
+# 4. 两个地址都必须 200 且内容正确
+curl -s https://www.gutast.com/BingSiteAuth.xml
+curl -s https://www.gutast.com/<key>.txt
+```
+
+**更换凭证流程**（Bing 后台重新生成时）：
+
+1. 认证文件：直接覆盖 `public/BingSiteAuth.xml`，文件名不变；
+2. IndexNow 密钥：**新增** `public/<新key>.txt` 后，**必须删除旧 key 文件**——`scripts/indexnow-submit.mjs` 只识别一个 `<32位hex>.txt`，同时存在时 `readdirSync().find()` 返回哪一个取决于目录顺序，可能拿旧密钥去提交；
+3. 重新 `npm run build && npm run deploy`，再按上表两个地址复查。
+
+**注意 `_redirects` 顺序**：当前 `public/_redirects` 没有命中这两个路径的规则，所以正常返回。若将来添加通配规则（如 `/* /index.html 200`），必须把它写在 `_redirects` **最后**，且把 `BingSiteAuth.xml`、`<key>.txt` 的规则置于其前，否则会被重写吞掉、验证直接 404。
 
 ## 6. Claude IP 风险检测（/claude-ip + /api/ip/*）
 
@@ -172,17 +215,18 @@ IndexNow 是 Bing（及 Yandex、Seznam 等）支持的**即时 URL 提交协议
 
 **站点配置**：
 
-- 密钥文件：`public/indexnow-f8654e6122aa2d2b95c0bc21bbfc9143.txt`，内容为密钥本身（`openssl rand -hex 16` 生成）。构建时拷贝进 `dist/`，部署后必须可访问——这是 Bing 验证站点所有权的依据。
+- 密钥文件：`public/d88838edc35a41209b05dfadd23dfda0.txt`，内容为密钥本身（密钥由 Bing Webmaster Tools 生成）。构建时拷贝进 `dist/`，部署后必须可访问——这是 Bing 验证站点所有权的依据。文件名必须严格等于 `<key>.txt` 且位于站点根目录，这是 Bing 后台的校验路径。
 - 提交脚本：`scripts/indexnow-submit.mjs`
-  - 密钥从 `public/` 目录的 `indexnow-*.txt` 文件名**自动推导**，无需在脚本里重复维护；
+  - 密钥从 `public/` 目录的 `<32位十六进制>.txt` 文件名**自动推导**，无需在脚本里重复维护；
   - 无参数运行：解析 `public/sitemap.xml` 全部 `<loc>`，提交全站 URL；
   - 带 URL 参数：只提交指定页面，适合单篇新文章/新页面发布后即时推送（如 `node scripts/indexnow-submit.mjs https://www.gutast.com/claude-ip`）。
+  - 更换密钥：见第 5.1 节「更换凭证流程」，旧 key 文件必须删除，脚本不做多密钥选择。
 
 **发布流程**：
 
 ```bash
 npm run deploy        # 构建并部署（含密钥文件与 _redirects）
-curl -s -o /dev/null -w "%{http_code}" https://www.gutast.com/indexnow-f8654e6122aa2d2b95c0bc21bbfc9143.txt
+curl -s -o /dev/null -w "%{http_code}" https://www.gutast.com/d88838edc35a41209b05dfadd23dfda0.txt
 # 必须返回 200（首次部署后、首次提交前必查）
 npm run indexnow      # 全站提交给 Bing
 ```
