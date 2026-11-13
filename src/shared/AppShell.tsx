@@ -73,15 +73,18 @@ const SCOPED_CSS = `
 
 // Cross-page navigation: each topic ranks on its own landing page, so the
 // header and footer link between pages instead of same-page anchors.
-const NAV_LINKS: { href: string; label: string; pulse?: boolean }[] = [
-  { href: '/chatgpt-plus', label: 'ChatGPT Plus 充值' },
-  { href: '/claude-code', label: 'Claude 会员代充', pulse: true },
-  { href: '/claude-max', label: 'MAX 成品号套餐', pulse: true },
+// `primary` links appear in the desktop header nav; the rest only show in the
+// mobile hamburger panel (vertical list has room for them) and the footer,
+// otherwise 7 inline links overflow the header and wrap onto two lines.
+const NAV_LINKS: { href: string; label: string; pulse?: boolean; primary?: boolean }[] = [
+  { href: '/chatgpt-plus', label: 'ChatGPT Plus 充值', primary: true },
+  { href: '/claude-code', label: 'Claude 会员代充', pulse: true, primary: true },
+  { href: '/claude-max', label: 'MAX 成品号套餐', pulse: true, primary: true },
   // Label is product-scoped: the demo video records the ChatGPT flow only,
   // so visitors on the Claude page don't expect a Claude recording there.
   { href: '/chatgpt-plus#video-section', label: 'ChatGPT 充值实录' },
   { href: '/chatgpt-plus#why-section', label: '防坑保障' },
-  { href: '/claude-ip', label: 'Claude IP 检测' },
+  { href: '/claude-ip', label: 'Claude IP 检测', primary: true },
   { href: '/faq', label: '常见问题' },
 ];
 
@@ -269,9 +272,9 @@ export default function AppShell({ children, currentPage }: AppShellProps) {
 
           {/* ================= Header ================= */}
           <header className="sticky top-0 z-40 border-b border-hyper-lightBorder bg-hyper-lightBg/80 backdrop-blur-xl transition-colors dark:border-hyper-darkBorder dark:bg-hyper-darkBg/80">
-            <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
+            <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
               {/* Brand: always back to the hub page */}
-              <a href="/" className="group flex items-center gap-3" aria-label="Gutast AI 首页">
+              <a href="/" className="group flex items-center gap-2 sm:gap-3" aria-label="Gutast AI 首页">
                 <span className="relative flex items-center justify-center">
                   <span className="absolute h-9 w-9 animate-ping rounded-full bg-hyper-orange opacity-20" />
                   <img
@@ -281,25 +284,26 @@ export default function AppShell({ children, currentPage }: AppShellProps) {
                   />
                 </span>
                 <span className="flex flex-col leading-tight">
-                  <span className="bg-gradient-to-r from-slate-900 to-slate-700 bg-clip-text whitespace-nowrap text-lg font-black tracking-tight text-transparent dark:from-white dark:to-slate-300">
+                  <span className="bg-gradient-to-r from-slate-900 to-slate-700 bg-clip-text whitespace-nowrap text-base font-black tracking-tight text-transparent sm:text-lg dark:from-white dark:to-slate-300">
                     Gutast AI
                   </span>
-                  <span className="hidden text-[10px] font-bold tracking-[0.3em] text-slate-400 uppercase sm:block dark:text-slate-500">
+                  <span className="hidden text-[10px] font-bold tracking-[0.3em] text-slate-400 uppercase xl:block dark:text-slate-500">
                     Good Taste, Top AI
                   </span>
                 </span>
               </a>
 
-              {/* Cross-page nav */}
-              <nav className="hidden items-center gap-6 text-sm font-semibold text-slate-600 dark:text-slate-300 md:flex">
-                {NAV_LINKS.map((link) => {
+              {/* Cross-page nav: primary product links only, nowrap so labels
+                  never wrap even if fonts render wider than estimated */}
+              <nav className="hidden items-center gap-5 text-sm font-semibold text-slate-600 lg:flex dark:text-slate-300">
+                {NAV_LINKS.filter((link) => link.primary).map((link) => {
                   const active = isActive(link.href, currentPage);
                   return (
                     <a
                       key={link.href}
                       href={link.href}
                       aria-current={active ? 'page' : undefined}
-                      className={`flex items-center gap-1.5 transition hover:text-hyper-orange ${
+                      className={`flex items-center gap-1.5 whitespace-nowrap transition hover:text-hyper-orange ${
                         active ? 'text-hyper-orange' : ''
                       }`}
                     >
@@ -315,7 +319,7 @@ export default function AppShell({ children, currentPage }: AppShellProps) {
                 <button
                   type="button"
                   onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-                  className="rounded-xl border border-hyper-lightBorder p-2.5 text-slate-600 shadow-sm transition hover:border-hyper-orange/50 active:scale-95 dark:border-hyper-darkBorder dark:text-slate-300"
+                  className="rounded-xl border border-hyper-lightBorder p-2 text-slate-600 shadow-sm transition hover:border-hyper-orange/50 active:scale-95 sm:p-2.5 dark:border-hyper-darkBorder dark:text-slate-300"
                   title="切换深浅模式"
                   aria-label="切换深浅模式"
                 >
@@ -329,14 +333,14 @@ export default function AppShell({ children, currentPage }: AppShellProps) {
                 >
                   <WechatIcon className="h-5 w-5" />
                   {/* Label hidden on the narrowest screens to keep the header row from overflowing */}
-                  <span className="hidden sm:inline">微信扫码咨询</span>
+                  <span className="hidden whitespace-nowrap sm:inline">微信扫码咨询</span>
                 </button>
 
                 {/* Mobile-only hamburger toggling the product nav panel below */}
                 <button
                   type="button"
                   onClick={() => setNavOpen((v) => !v)}
-                  className="rounded-xl border border-hyper-lightBorder p-2.5 text-slate-600 shadow-sm transition hover:border-hyper-orange/50 active:scale-95 md:hidden dark:border-hyper-darkBorder dark:text-slate-300"
+                  className="rounded-xl border border-hyper-lightBorder p-2 text-slate-600 shadow-sm transition hover:border-hyper-orange/50 active:scale-95 sm:p-2.5 lg:hidden dark:border-hyper-darkBorder dark:text-slate-300"
                   title={navOpen ? '关闭导航' : '打开导航'}
                   aria-label={navOpen ? '关闭导航' : '打开导航'}
                   aria-expanded={navOpen}
@@ -351,7 +355,7 @@ export default function AppShell({ children, currentPage }: AppShellProps) {
             {navOpen && (
               <nav
                 aria-label="产品导航"
-                className="max-h-[calc(100vh-4rem)] overflow-y-auto border-t border-hyper-lightBorder bg-hyper-lightBg/95 px-4 py-3 backdrop-blur-xl md:hidden dark:border-hyper-darkBorder dark:bg-hyper-darkBg/95"
+                className="max-h-[calc(100vh-4rem)] overflow-y-auto border-t border-hyper-lightBorder bg-hyper-lightBg/95 px-4 py-3 backdrop-blur-xl lg:hidden dark:border-hyper-darkBorder dark:bg-hyper-darkBg/95"
               >
                 <ul className="space-y-1">
                   {NAV_LINKS.map((link) => {
