@@ -277,6 +277,10 @@ const FAQ_ITEMS: { q: string; a: string }[] = [
     q: '和 ping0.cc、IPPure 这类工具有什么区别？',
     a: 'ping0.cc 强在 IP 库规模与历史数据（ASN、BGP、注册地、共享人数估算），适合查 IP 归属；IPPure 提供单一的纯净度系数，本页已嵌入其官方卡片作参考。本页的差异是围绕 Claude 场景做浏览器侧检测：三条线路的出口对照、时区与语言一致性、WebRTC 泄露。三者不冲突，可以组合使用。',
   },
+  {
+    q: '怎么查账号要不要 KYC？',
+    a: '登录 claude.ai 打开设置页，在开发者工具的 Network 标签筛选 kyc，把请求返回粘贴到本页「KYC 状态自查」卡片即可本地解析：not_required 表示无需实名，created 表示已创建身份验证任务。解析在你的浏览器完成，不会发送任何数据。',
+  },
 ];
 
 // "检测原理" section: one short paragraph per check, prerendered for crawlers.
@@ -304,6 +308,10 @@ const PRINCIPLES: { title: string; body: string }[] = [
   {
     title: '环境信息会外发吗',
     body: '时区、语言、操作系统、浏览器、Cookie 状态与 Canvas / WebGL 指纹都只在你的浏览器本地读取，用于核对环境指纹与出口是否一致，不会发送到任何服务器。',
+  },
+  {
+    title: 'KYC 状态是怎么查的',
+    body: 'kyc 接口需要 claude.ai 登录态，第三方页面受跨域与 Cookie 限制无法代查，因此采用手动方式：你在已登录的设置页用开发者工具复制 kyc 请求的返回，粘贴到本页「KYC 状态自查」卡片，解析全部在浏览器本地完成、不上传任何数据。status 为 not_required 表示无需实名，created 表示平台已创建身份验证任务。',
   },
 ];
 
@@ -887,13 +895,415 @@ function CheckSummary({
 }
 
 // ---------------------------------------------------------------------------
+// KYC status self-check (manual paste, parsed locally — never sent anywhere)
+//
+// The claude.ai kyc endpoint requires the user's session, and third-party
+// pages are blocked by CORS + SameSite cookies, so this check cannot be
+// automated. Instead the user copies the response from DevTools and this
+// card parses it fully in the browser (same privacy model as detect.ts).
+// ---------------------------------------------------------------------------
+
+interface KycParsed {
+  status: string;
+  checkKind: string | null;
+  vendorInquiryId: string | null;
+  shouldPoll: boolean | null;
+  createdAt: string | null;
+  completedAt: string | null;
+}
+
+type KycParseResult = { ok: true; data: KycParsed } | { ok: false; error: string };
+
+/**
+ * Parse the pasted kyc response JSON. Tolerates surrounding text by extracting
+ * the outermost {...} block when a direct parse fails (DevTools copies often
+ * carry prefixes). Only the status field drives the verdict; unknown values
+ * are surfaced verbatim instead of guessed.
+ */
+function parseKycResponse(text: string): KycParseResult {
+  const trimmed = text.trim();
+  if (!trimmed) return { ok: false, error: '请先粘贴 kyc 请求返回的 JSON 内容。' };
+  let obj: Record<string, unknown> | null = null;
+  try {
+    const parsed: unknown = JSON.parse(trimmed);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      obj = parsed as Record<string, unknown>;
+    }
+  } catch {
+    const start = trimmed.indexOf('{');
+    const end = trimmed.lastIndexOf('}');
+    if (start >= 0 && end > start) {
+      try {
+        const parsed: unknown = JSON.parse(trimmed.slice(start, end + 1));
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          obj = parsed as Record<string, unknown>;
+        }
+      } catch {
+        obj = null;
+      }
+    }
+  }
+  if (!obj) {
+    return {
+      ok: false,
+      error: '未能识别 JSON：请在 Network 面板点中名称含 kyc 的请求，复制 Preview（预览）里的完整内容。',
+    };
+  }
+  const status = typeof obj.status === 'string' ? obj.status.trim() : '';
+  if (!status) {
+    return {
+      ok: false,
+      error: '返回里没有 status 字段：确认复制的是名称含 kyc 的请求，而不是别的请求。',
+    };
+  }
+  return {
+    ok: true,
+    data: {
+      status,
+      checkKind: typeof obj.check_kind === 'string' ? obj.check_kind : null,
+      vendorInquiryId: typeof obj.vendor_inquiry_id === 'string' ? obj.vendor_inquiry_id : null,
+      shouldPoll: typeof obj.should_poll === 'boolean' ? obj.should_poll : null,
+      createdAt: typeof obj.created_at === 'string' ? obj.created_at : null,
+      completedAt: typeof obj.completed_at === 'string' ? obj.completed_at : null,
+    },
+  };
+}
+
+// Local-only history of past KYC checks (same privacy model as detect.ts).
+interface KycHistoryEntry {
+  status: string;
+  t: string; // ISO timestamp
+}
+
+const KYC_HISTORY_KEY = 'gutast-claude-kyc-history';
+const KYC_HISTORY_MAX = 6;
+
+function loadKycHistory(): KycHistoryEntry[] {
+  try {
+    const raw = window.localStorage.getItem(KYC_HISTORY_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? (parsed as KycHistoryEntry[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function recordKycHistory(status: string): KycHistoryEntry[] {
+  const next = [{ status, t: new Date().toISOString() }, ...loadKycHistory()].slice(0, KYC_HISTORY_MAX);
+  try {
+    window.localStorage.setItem(KYC_HISTORY_KEY, JSON.stringify(next));
+  } catch {
+    // Storage full / disabled: history is best-effort.
+  }
+  return next;
+}
+
+function clearKycHistory(): KycHistoryEntry[] {
+  try {
+    window.localStorage.removeItem(KYC_HISTORY_KEY);
+  } catch {
+    // Ignore storage errors.
+  }
+  return [];
+}
+
+/** ISO timestamp → local "yyyy/m/d hh:mm:ss"; falls back to the raw string. */
+function formatIso(iso: string): string {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? iso : date.toLocaleString('zh-CN', { hour12: false });
+}
+
+// Known check_kind values; anything else is shown verbatim.
+const KYC_CHECK_KIND_LABELS: Record<string, string> = {
+  identity_verification: '身份验证（证件 + 实时自拍）',
+};
+
+// Verdict per status: the two known states get full interpretations; anything
+// else is shown verbatim with a neutral note (never guessed).
+function kycStatusView(status: string): { label: string; tone: Tone; headline: string; note: string } {
+  if (status === 'not_required') {
+    return {
+      label: '无需 KYC',
+      tone: 'good',
+      headline: '当前账号不需要 KYC 实名认证',
+      note: '可以继续正常的充值流程。该状态会随账号行为与环境变化，不是永久免检，充值前建议再查一次。',
+    };
+  }
+  if (status === 'created') {
+    return {
+      label: '需要 KYC',
+      tone: 'bad',
+      headline: 'Claude 已为该账号创建身份验证任务',
+      note: '充值 / 续费前需要先完成实名认证（上传证件 + 实时自拍）。建议只走官方流程、不提交任何伪造材料；没有支持地区证件的，可以考虑现成成品号。',
+    };
+  }
+  return {
+    label: status,
+    tone: 'muted',
+    headline: `未收录的状态：${status}`,
+    note: 'Claude 返回了本工具未收录的 status 值，含义请以 claude.ai 页面实际提示为准。',
+  };
+}
+
+/** KYC self-check card: paste the kyc response, parse locally, keep local history. */
+function KycCheckCard() {
+  const [pasted, setPasted] = useState('');
+  const [result, setResult] = useState<KycParseResult | null>(null);
+  const [history, setHistory] = useState<KycHistoryEntry[]>([]);
+
+  // Local-only read, deferred to an effect so the prerendered snapshot (R3)
+  // never carries build-machine data.
+  useEffect(() => {
+    setHistory(loadKycHistory());
+  }, []);
+
+  const handleParse = () => {
+    const parsed = parseKycResponse(pasted);
+    setResult(parsed);
+    if (parsed.ok) setHistory(recordKycHistory(parsed.data.status));
+  };
+
+  const data = result?.ok ? result.data : null;
+  const view = data ? kycStatusView(data.status) : null;
+
+  return (
+    <section className={CARD_CLS}>
+      <h2 className="mb-2 flex items-center gap-2.5 text-lg font-black tracking-tight">
+        <span className="h-4 w-1 rounded-full bg-fuchsia-500" />
+        KYC 状态自查
+      </h2>
+      <p className="mb-4 text-xs leading-relaxed text-slate-400 dark:text-slate-500">
+        充值 / 续费前确认账号是否被要求实名认证。kyc 接口需要 claude.ai 登录态，第三方页面受跨域与
+        Cookie 限制无法代查，所以由你复制返回、本页解析——全程在你的浏览器本地完成，粘贴的内容不会发送到任何服务器。
+      </p>
+
+      {/* Three-step guide with screenshots, collapsed by default (image-heavy). */}
+      <details className="group/kyc mb-4 rounded-xl border border-hyper-lightBorder/70 px-4 py-3 dark:border-hyper-darkBorder/70">
+        <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-bold text-slate-600 dark:text-slate-300 [&::-webkit-details-marker]:hidden">
+          怎么拿到 kyc 返回？（三步图文）
+          <span className="font-mono text-lg text-hyper-orange transition group-open/kyc:rotate-45">＋</span>
+        </summary>
+        <ol className="mt-3 space-y-4">
+          <li>
+            <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+              <span className="font-bold">第 1 步</span>
+              ：用 Chrome 登录你要充值的 Claude 账号（未登录看不到该请求），打开设置页{' '}
+              <a
+                href="https://claude.ai/settings/general"
+                target="_blank"
+                rel="noreferrer"
+                className="text-hyper-orange hover:underline"
+              >
+                claude.ai/settings/general
+              </a>
+              。
+            </p>
+            <img
+              src="/blog/img/how-to-check-kyc-status-check-account.webp"
+              alt="登录 Claude 后打开账号设置页 claude.ai/settings/general"
+              width={830}
+              height={360}
+              loading="lazy"
+              className="mt-2 h-auto w-full max-w-md rounded-lg border border-hyper-lightBorder dark:border-hyper-darkBorder"
+            />
+          </li>
+          <li>
+            <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+              <span className="font-bold">第 2 步</span>
+              ：按 F12 打开开发者工具，切到 Network（网络）标签，在筛选框输入 kyc；没出现就刷新一次设置页。
+            </p>
+            <img
+              src="/blog/img/how-to-check-kyc-status.webp"
+              alt="在开发者工具 Network 标签筛选 kyc，只保留名称含 kyc 的请求"
+              width={576}
+              height={434}
+              loading="lazy"
+              className="mt-2 h-auto w-full max-w-md rounded-lg border border-hyper-lightBorder dark:border-hyper-darkBorder"
+            />
+          </li>
+          <li>
+            <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+              <span className="font-bold">第 3 步</span>
+              ：点中名称含 kyc 的请求，切到 Preview（预览）面板，全选复制返回内容，粘贴到下面的输入框点「解析」。
+            </p>
+            <img
+              src="/blog/img/kyc_status_created.webp"
+              alt="kyc 请求返回 status 为 created，说明该账号已被要求实名验证"
+              width={1510}
+              height={299}
+              loading="lazy"
+              className="mt-2 h-auto w-full rounded-lg border border-hyper-lightBorder dark:border-hyper-darkBorder"
+            />
+          </li>
+        </ol>
+      </details>
+
+      {/* Paste box + actions */}
+      <textarea
+        value={pasted}
+        onChange={(e) => setPasted(e.target.value)}
+        rows={5}
+        spellCheck={false}
+        placeholder={'把 kyc 请求的返回 JSON 粘贴到这里，例如：\n{\n  "status": "not_required"\n}'}
+        className="w-full resize-y rounded-xl border border-hyper-lightBorder bg-hyper-lightBg p-3 font-mono text-xs text-slate-900 placeholder:text-slate-400 focus:border-hyper-orange/60 focus:outline-none dark:border-hyper-darkBorder dark:bg-hyper-darkBg dark:text-slate-100 dark:placeholder:text-slate-500"
+      />
+      <div className="mt-3 flex flex-wrap items-center gap-2.5">
+        <button
+          type="button"
+          onClick={handleParse}
+          disabled={!pasted.trim()}
+          className="rounded-xl bg-hyper-orange px-5 py-2 text-sm font-black text-white shadow transition hover:opacity-90 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          解析
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setPasted('');
+            setResult(null);
+          }}
+          disabled={!pasted && !result}
+          className="rounded-xl border border-hyper-lightBorder px-3.5 py-2 text-xs font-bold text-slate-600 transition hover:border-hyper-orange/50 hover:text-hyper-orange active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 dark:border-hyper-darkBorder dark:text-slate-300"
+        >
+          清空
+        </button>
+      </div>
+
+      {/* Result */}
+      {result && !result.ok && (
+        <p className="mt-4 rounded-xl bg-red-500/10 px-4 py-3 text-sm font-semibold text-red-600 dark:text-red-400">
+          {result.error}
+        </p>
+      )}
+      {data && view && (
+        <div className="mt-4 rounded-xl border border-hyper-lightBorder/70 p-4 dark:border-hyper-darkBorder/70" aria-live="polite">
+          <div className="mb-2 flex flex-wrap items-center gap-2.5">
+            <Badge tone={view.tone}>{view.label}</Badge>
+            <span
+              className={`text-sm font-black ${
+                view.tone === 'good'
+                  ? 'text-emerald-600 dark:text-emerald-400'
+                  : view.tone === 'bad'
+                    ? 'text-red-600 dark:text-red-400'
+                    : 'text-slate-600 dark:text-slate-300'
+              }`}
+            >
+              {view.headline}
+            </span>
+          </div>
+          <p className="mb-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400">{view.note}</p>
+          <div>
+            <Row label="status">
+              <span className="font-mono">{data.status}</span>
+            </Row>
+            {data.checkKind && (
+              <Row label="验证类型">
+                {KYC_CHECK_KIND_LABELS[data.checkKind] ?? (
+                  <span className="font-mono">{data.checkKind}</span>
+                )}
+              </Row>
+            )}
+            {data.shouldPoll !== null && (
+              <Row label="需轮询进度">
+                {data.shouldPoll ? '是 — 完成验证后官方会更新该接口' : '否'}
+              </Row>
+            )}
+            {data.createdAt && <Row label="任务创建时间">{formatIso(data.createdAt)}</Row>}
+            {data.completedAt && <Row label="任务完成时间">{formatIso(data.completedAt)}</Row>}
+            {data.vendorInquiryId && (
+              <Row label="验证单号">
+                <span className="font-mono text-xs break-all">{data.vendorInquiryId}</span>
+              </Row>
+            )}
+          </div>
+          {/* Contextual CTA: push finished-account plans when blocked by KYC,
+              push the recharge guide when clear. */}
+          <div className="mt-3 flex flex-wrap items-stretch gap-2.5">
+            {data.status === 'created' ? (
+              <>
+                <a
+                  href="/claude-max"
+                  className="flex flex-col justify-center rounded-xl bg-hyper-orange px-5 py-2 text-white shadow-lg transition hover:opacity-90"
+                >
+                  <span className="text-[11px] font-semibold opacity-85">不想提交证件？可以绕开这一环</span>
+                  <span className="text-sm font-black leading-snug">成品号开箱即用 · 免本人实名</span>
+                </a>
+                <a
+                  href="/blog/claude-kyc-verification-guide"
+                  className="flex flex-col justify-center rounded-xl border-2 border-slate-300 px-4 py-2 transition hover:bg-slate-100 dark:border-slate-600 dark:hover:bg-slate-800"
+                >
+                  <span className="text-[11px] font-semibold text-slate-400">想自己走官方流程</span>
+                  <span className="text-sm font-bold leading-snug text-slate-600 dark:text-slate-300">
+                    KYC 验证完整流程详解
+                  </span>
+                </a>
+              </>
+            ) : (
+              <>
+                <a
+                  href="/blog/claude-pro-recharge-guide"
+                  className="flex flex-col justify-center rounded-xl bg-hyper-orange px-5 py-2 text-white shadow-lg transition hover:opacity-90"
+                >
+                  <span className="text-[11px] font-semibold opacity-85">账号状态正常，下一步</span>
+                  <span className="text-sm font-black leading-snug">查看充值完整攻略</span>
+                </a>
+                <a
+                  href="/claude-max"
+                  className="flex flex-col justify-center rounded-xl border-2 border-slate-300 px-4 py-2 transition hover:bg-slate-100 dark:border-slate-600 dark:hover:bg-slate-800"
+                >
+                  <span className="text-[11px] font-semibold text-slate-400">也支持</span>
+                  <span className="text-sm font-bold leading-snug text-slate-600 dark:text-slate-300">成品号套餐 · 免实名</span>
+                </a>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Local history */}
+      <div className="mt-4 border-t border-hyper-lightBorder/60 pt-3 dark:border-hyper-darkBorder/60">
+        <div className="mb-1 flex items-center justify-between gap-4">
+          <span className="text-xs font-bold text-slate-500 dark:text-slate-400">自查记录（仅保存在你的浏览器）</span>
+          {history.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setHistory(clearKycHistory())}
+              className="rounded-lg border border-hyper-lightBorder px-2.5 py-1 text-[11px] font-bold text-slate-500 transition hover:border-red-400/60 hover:text-red-500 dark:border-hyper-darkBorder dark:text-slate-400"
+            >
+              清除
+            </button>
+          )}
+        </div>
+        {history.length === 0 ? (
+          <p className="text-xs text-slate-400 dark:text-slate-500">暂无记录。解析一次后，这里会按时间保留最近 6 条。</p>
+        ) : (
+          <ul className="divide-y divide-hyper-lightBorder/60 dark:divide-hyper-darkBorder/60">
+            {history.map((entry) => {
+              const entryView = kycStatusView(entry.status);
+              return (
+                <li key={entry.t} className="flex flex-wrap items-center justify-between gap-x-4 py-2 text-sm">
+                  <Badge tone={entryView.tone}>{entryView.label}</Badge>
+                  <span className="font-mono text-xs text-slate-400">
+                    {new Date(entry.t).toLocaleString('zh-CN', { hour12: false })}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Page
 // ---------------------------------------------------------------------------
 
 /**
  * Claude IP risk check landing page ("/claude-ip"): three exit IPs,
  * risk assessment of the Claude exit, connectivity, WebRTC leak, local
- * environment, history — plus static explainer + FAQ for SEO.
+ * environment, KYC self-check, history — plus static explainer + FAQ for SEO.
  */
 export default function ClaudeRiskCheckPage() {
   const [hideIp, setHideIp] = useState(false);
@@ -1101,7 +1511,7 @@ export default function ClaudeRiskCheckPage() {
         </h1>
         <p className="mx-auto mb-6 max-w-2xl text-base leading-relaxed text-slate-600 dark:text-slate-300 md:text-lg">
           免费检测 Claude 出口 IP 质量：风控值与纯净度评分、原生 IP 判定、机房还是家庭宽带、VPN /
-          代理 / Tor 风险与 WebRTC 泄露，无需登录。
+          代理 / Tor 风险与 WebRTC 泄露，还支持自查账号 KYC 实名状态，无需登录。
         </p>
 
         {/* R22: hide-IP toggle, default off, not persisted */}
@@ -1737,6 +2147,9 @@ export default function ClaudeRiskCheckPage() {
           </Details>
         </section>
 
+        {/* ================= KYC status self-check (manual, local-only) ================= */}
+        <KycCheckCard />
+
         {/* ================= History (R21) ================= */}
         <section className={CARD_CLS}>
           <div className="mb-4 flex items-center justify-between gap-4">
@@ -1866,6 +2279,10 @@ export default function ClaudeRiskCheckPage() {
             <span className="mx-2 text-slate-300 dark:text-slate-600">·</span>
             <a href="/blog/claude-code-timezone-risk-check" className="text-hyper-orange hover:underline">
               Claude Code 时区自查指南
+            </a>
+            <span className="mx-2 text-slate-300 dark:text-slate-600">·</span>
+            <a href="/blog/claude-kyc-verification-guide" className="text-hyper-orange hover:underline">
+              Claude KYC 验证指南
             </a>
           </div>
         </section>

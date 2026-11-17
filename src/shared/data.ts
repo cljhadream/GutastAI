@@ -22,12 +22,21 @@ export const QR_SRC = '/UI/wechat-qr-code.webp';
 export interface Plan {
   label: string;      // Eyebrow tag above the plan name
   name: string;
-  price: number;      // Monthly price in CNY
+  price: number;      // Monthly price in CNY (entry price when `options` exists)
   desc: string;
   cta: string;
   service: string;    // Service name passed to the modal
   featured?: boolean; // Recommended card (HOT, glow border)
   badge?: string;     // Floating badge on the featured card
+  note?: string;      // Short qualifier shown next to the price (e.g. channel)
+  options?: PlanOption[]; // Multi-SKU pricing: rendered as rows instead of a single price
+}
+
+// One purchasable SKU inside a plan card (e.g. finished account vs recharge-only).
+export interface PlanOption {
+  name: string;   // SKU name, e.g. '成品号'
+  desc: string;   // What the SKU includes
+  price: number;  // CNY price for this SKU
 }
 
 export const CHATGPT_PLANS: Plan[] = [
@@ -81,34 +90,54 @@ export const WALKTHROUGH_STEPS = [
   { title: '收据质保', desc: '官方收据凭证，全周期质保 + 数电发票' },
 ];
 
-// Claude membership recharge plans: Pro/Max subscriptions proxy-purchased on
-// the customer's own account. Upgrade between tiers = pay the difference.
+// Claude membership plans: Pro recharged on the customer's own account
+// (iOS in-app purchase only — the cheaper ¥145 web-channel recharged plan has
+// been discontinued due to rising cost). Max tiers now come as finished
+// accounts (first login included + Google full-price subscription) or
+// recharge-only, plus a South-America KYC assistance service.
 export const CLAUDE_PLANS: Plan[] = [
   {
     label: 'Essential',
     name: 'Claude Pro',
-    price: 145,
-    desc: '官方个人标准版，claude.ai 对话与 Claude Code 轻度编程，自有账号官方渠道代充。',
+    price: 158,
+    note: '仅 iOS 直充',
+    desc: '原 ¥145 官网充值已下架，现仅支持 iOS 直充，成本上调。claude.ai 对话与 Claude Code 轻度编程，自有账号办理。',
     cta: '添加企微 · 办理 Pro',
-    service: 'Claude Pro（¥145/月）',
+    service: 'Claude Pro（¥158/月 · 仅 iOS 直充）',
   },
   {
     label: 'Pro Power',
     name: 'Claude Max 5x',
-    price: 1050,
+    price: 1199,
     desc: '5 倍使用额度，高频对话、深度调研与 Claude Code 重度开发进阶之选。',
     cta: '立即开通 Max 5x',
-    service: 'Claude Max 5x（¥1050/月）',
+    service: 'Claude Max 5x（成品号 ¥1299 / 仅充值 ¥1199）',
     featured: true,
     badge: '🔥 高频用户首选',
+    options: [
+      { name: '成品号', desc: '包首登 · 包谷歌 125$ 正价订阅', price: 1299 },
+      { name: '仅充值', desc: '谷歌 125$ 正价订阅', price: 1199 },
+    ],
   },
   {
     label: 'Max Ultra',
     name: 'Claude Max 20x',
-    price: 2000,
+    price: 2199,
     desc: '20 倍顶配额度，全天候重度使用与团队场景，支持对公付款与代开发票。',
     cta: '添加企微 · 咨询 20x',
-    service: 'Claude Max 20x（¥2000/月）',
+    service: 'Claude Max 20x（成品号 ¥2399 / 仅充值 ¥2199）',
+    options: [
+      { name: '成品号', desc: '包首登 · 包谷歌 250$ 正价订阅', price: 2399 },
+      { name: '仅充值', desc: '谷歌 250$ 正价订阅', price: 2199 },
+    ],
+  },
+  {
+    label: 'KYC Service',
+    name: '南美区过代过 KYC',
+    price: 180,
+    desc: '南美区过代过 KYC 验证协助，90% 以上成功率，不成功退全款。',
+    cta: '添加企微 · 咨询 KYC',
+    service: '南美区过代过 KYC（¥180）',
   },
 ];
 
@@ -185,7 +214,7 @@ export const FAQ_ITEMS: FaqItem[] = [
   },
   {
     q: 'Claude 代充套餐怎么选？',
-    a: 'Claude Pro ¥145/月适合日常对话与轻度编程；Max 5x ¥1050/月提供 5 倍使用额度，适合高频开发与 Claude Code 重度使用；Max 20x ¥2000/月为 20 倍顶配额度。已有会员可补差价直接升级更高档位，顾问可按您的用量推荐最省的档位。',
+    a: 'Claude Pro ¥158/月（仅 iOS 直充，原 ¥145 官网充值已下架）适合日常对话与轻度编程；Max 5x 分成品号 ¥1299 / 仅充值 ¥1199 两档；Max 20x 分成品号 ¥2399 / 仅充值 ¥2199 两档，成品号包首登并包含谷歌正价订阅。另有南美区过代过 KYC ¥180，90% 以上成功率，不成功退全款。已有会员可补差价升级，顾问可按您的用量推荐最省的方案。',
     topic: 'claude',
   },
   {

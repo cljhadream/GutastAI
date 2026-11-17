@@ -26,7 +26,7 @@ export default function ClaudeCodePage() {
         <div className="mb-8 flex flex-wrap items-center justify-center gap-2">
           <div className="inline-flex items-center gap-2 rounded-full border border-hyper-indigo/20 bg-hyper-indigo/10 px-4 py-2 font-mono text-xs font-bold text-hyper-indigo dark:text-indigo-400">
             <span className="h-2 w-2 animate-pulse rounded-full bg-hyper-indigo" />
-            官方渠道正规代充 · 只需 Organization ID
+            官方渠道正规充值 · 成品号 / 自有账号均可
           </div>
           <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-4 py-2 font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">
             <span className="h-2 w-2 rounded-full bg-emerald-500" />
@@ -43,18 +43,18 @@ export default function ClaudeCodePage() {
 
         {/* Subtitle */}
         <p className="mx-auto mb-8 max-w-2xl text-base leading-relaxed text-slate-600 dark:text-slate-300 md:text-lg">
-          Claude Pro <strong className="font-bold font-mono text-hyper-orange">¥145</strong> /月、Max 5x{' '}
-          <strong className="font-bold font-mono text-hyper-orange">¥1050</strong>、Max 20x{' '}
-          <strong className="font-bold font-mono text-hyper-orange">¥2000</strong>
-          ，官方渠道正规充值代充——中转 / 镜像之外的稳定方案，已有会员可
+          Claude Pro <strong className="font-bold font-mono text-hyper-orange">¥158</strong> /月（仅 iOS 直充）、Max
+          5x <strong className="font-bold font-mono text-hyper-orange">¥1199 起</strong>、Max 20x{' '}
+          <strong className="font-bold font-mono text-hyper-orange">¥2199 起</strong>
+          ，官方渠道正规充值——中转 / 镜像之外的稳定方案，已有会员可
           <strong className="font-bold text-slate-900 underline decoration-hyper-orange dark:text-white">补差价升级</strong>
           ，付款后顾问全程代办，通常几分钟开通。
         </p>
 
         {/* Price highlight */}
         <div className="mb-8 inline-flex items-baseline gap-2 rounded-2xl border border-hyper-lightBorder bg-hyper-lightCard/60 px-6 py-3 shadow-sm backdrop-blur-md dark:border-hyper-darkBorder dark:bg-hyper-darkCard/60">
-          <span className="font-mono text-xs font-bold uppercase tracking-wider text-slate-400">Pro / Max 三档套餐 · 起价仅</span>
-          <span className="font-mono text-4xl font-black text-hyper-orange">¥145</span>
+          <span className="font-mono text-xs font-bold uppercase tracking-wider text-slate-400">套餐起价仅</span>
+          <span className="font-mono text-4xl font-black text-hyper-orange">¥158</span>
         </div>
 
         {/* Primary CTA row */}
@@ -66,14 +66,14 @@ export default function ClaudeCodePage() {
           >
             <WechatIcon className="h-6 w-6" />
             <span>扫码选档 · 立即开通</span>
-            <span className="rounded-md bg-black/20 px-2 py-0.5 font-mono text-xs opacity-90">¥145 起 →</span>
+            <span className="rounded-md bg-black/20 px-2 py-0.5 font-mono text-xs opacity-90">¥158 起 →</span>
           </button>
 
           <a
             href="#plans"
             className="w-full rounded-2xl border border-hyper-lightBorder bg-hyper-lightCard/50 px-7 py-4 text-center text-sm font-bold shadow-sm backdrop-blur-md transition hover:border-hyper-indigo hover:text-hyper-indigo dark:border-hyper-darkBorder dark:bg-hyper-darkCard/50 sm:w-auto"
           >
-            查看三档套餐 ↓
+            查看四档套餐 ↓
           </a>
         </div>
       </section>
@@ -93,20 +93,21 @@ export default function ClaudeCodePage() {
               官方渠道划扣 · 非低价黑卡通道
             </span>
             <span className="rounded-md border border-hyper-lightBorder px-3 py-1 font-mono text-xs text-slate-500 dark:border-hyper-darkBorder dark:text-slate-400">
-              Pro / Max 5x / Max 20x
+              Pro / Max 5x / Max 20x / 南美区 KYC
             </span>
           </div>
           <h2 className="mb-3 text-2xl font-black tracking-tight md:text-3xl">
-            Claude 会员三档套餐 · <span className="font-mono text-hyper-indigo dark:text-indigo-400">明码标价</span>
+            Claude 会员四档套餐 · <span className="font-mono text-hyper-indigo dark:text-indigo-400">明码标价</span>
           </h2>
           <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-            在您自己的 Claude 账号上代充开通，办理只需一个 Organization ID，全程不需要账号密码。Pro 与
-            Max 均包含 claude.ai 对话与 Claude Code 使用额度，按用量选择档位即可。
+            Pro 在您自己的 Claude 账号上通过 iOS 直充开通；Max 可选成品号（包首登、包谷歌正价订阅）或仅充值，均包含
+            claude.ai 对话与 Claude Code 使用额度，另有南美区过代过 KYC 服务，按需选择即可。
           </p>
         </div>
 
-        {/* Plan cards: indigo accent, mirrors the ChatGPT pricing layout */}
-        <div className="mb-8 grid gap-6 md:grid-cols-3">
+        {/* Plan cards: indigo accent, mirrors the ChatGPT pricing layout.
+            4 products now, so 2 columns on tablet and 4 on wide screens. */}
+        <div className="mb-8 grid gap-6 md:grid-cols-2 xl:grid-cols-4">
           {CLAUDE_PLANS.map((plan) => (
             <div
               key={plan.name}
@@ -128,12 +129,37 @@ export default function ClaudeCodePage() {
                 <h3 className={`text-xl transition ${plan.featured ? 'font-black' : 'font-bold group-hover:text-hyper-indigo dark:group-hover:text-indigo-400'}`}>
                   {plan.name}
                 </h3>
-                <div className="mb-3 mt-4 flex items-baseline gap-1">
-                  <span className={`font-mono text-4xl font-black tracking-tight ${plan.featured ? 'text-hyper-indigo dark:text-indigo-400' : ''}`}>
-                    ¥{plan.price}
-                  </span>
-                  <span className="text-xs font-normal text-slate-400">/ 月</span>
-                </div>
+                {/* Price block: SKU rows when `options` exist, single price otherwise */}
+                {plan.options ? (
+                  <div className="mb-3 mt-4 space-y-2">
+                    {plan.options.map((opt) => (
+                      <div
+                        key={opt.name}
+                        className="flex items-center justify-between gap-2 rounded-xl border border-hyper-lightBorder bg-white/60 px-3 py-2 dark:border-hyper-darkBorder dark:bg-white/[0.03]"
+                      >
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold text-slate-900 dark:text-white">{opt.name}</div>
+                          <div className="truncate text-[11px] text-slate-400">{opt.desc}</div>
+                        </div>
+                        <span className={`shrink-0 font-mono text-lg font-black ${plan.featured ? 'text-hyper-indigo dark:text-indigo-400' : ''}`}>
+                          ¥{opt.price}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="mb-3 mt-4 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                    <span className={`font-mono text-4xl font-black tracking-tight ${plan.featured ? 'text-hyper-indigo dark:text-indigo-400' : ''}`}>
+                      ¥{plan.price}
+                    </span>
+                    <span className="text-xs font-normal text-slate-400">/ 月</span>
+                    {plan.note && (
+                      <span className="rounded-md bg-amber-500/10 px-2 py-0.5 font-mono text-[11px] font-bold text-amber-600 dark:text-amber-400">
+                        {plan.note}
+                      </span>
+                    )}
+                  </div>
+                )}
                 <p className="mb-6 text-xs leading-relaxed text-slate-500 dark:text-slate-400">{plan.desc}</p>
               </div>
               {plan.featured ? (
@@ -162,7 +188,7 @@ export default function ClaudeCodePage() {
           <div>
             <h3 className="text-lg font-black">已有会员？补差价直接升级</h3>
             <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-              Pro ↔ Max 5x ↔ Max 20x 按差价补足即可升级更高档位，无需重新购买整月。
+              已有会员可在充值类套餐（Pro / Max 仅充值）之间按差价补足升级更高档位，无需重新购买整月。
             </p>
           </div>
           <button
@@ -234,7 +260,7 @@ export default function ClaudeCodePage() {
               <ul className="space-y-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
                 <li>✓ 自有账号 + 官方客户端，直连 Anthropic 官方服务器</li>
                 <li>✓ 不经过任何中转节点，数据记录 100% 留在自己账号</li>
-                <li>✓ Pro ¥145 · Max 5x ¥1050 · Max 20x ¥2000，明码标价</li>
+                <li>✓ Pro ¥158 · Max 5x ¥1199 起 · Max 20x ¥2199 起，明码标价</li>
               </ul>
             </div>
           </div>

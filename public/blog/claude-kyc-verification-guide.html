@@ -28,7 +28,7 @@
         "description": "2026 年 11 月 5 日前后 Claude 风控升级，Claude Pro 续费也开始要求 KYC。用浏览器开发者工具三步查出账号的 kyc_status，附结果判读与处理路径。国内用户充值前自查必读。",
         "inLanguage": "zh-CN",
         "datePublished": "2026-11-05",
-        "dateModified": "2026-11-05",
+        "dateModified": "2026-11-17",
         "author": {
           "@type": "Organization",
           "name": "Gutast AI 内容团队",
@@ -127,7 +127,7 @@
     <nav class="crumbs" aria-label="面包屑导航"><a href="/">首页</a> › 开发者指南 › Claude 充值 KYC 自查</nav>
     <article>
       <h1>Claude 充值弹 KYC 怎么查？三步自查账号是否需要实名（2026）</h1>
-      <p class="meta">发布于 2026 年 11 月 5 日 · 阅读约 6 分钟 · 作者：Gutast AI 内容团队</p>
+      <p class="meta">发布于 2026 年 11 月 5 日 · 更新于 2026 年 11 月 17 日 · 阅读约 6 分钟 · 作者：Gutast AI 内容团队</p>
 
       <p>2026 年 11 月 5 日前后，不少用户在给 Claude 充值时遇到一个新环节：页面弹出 <strong>KYC 实名验证</strong>，要求上传证件并完成实时自拍。这轮风控升级的影响面不小——<strong>连原本正常使用的 Claude Pro 用户，续费时也被要求实名</strong>，导致大批用户续费被卡住。本文讲清三件事——<strong>KYC 是什么</strong>、<strong>它为什么从注册环节延伸到了充值环节</strong>，以及<strong>如何用浏览器开发者工具三步确认你的账号当前是否需要 KYC</strong>。文末给出被要求验证后的处理路径。</p>
 
@@ -161,11 +161,30 @@
 }</code></pre>
       <p>若显示为 <code>not_required</code>，说明该账号当前<strong>不需要 KYC</strong>，可以继续正常的充值流程。</p>
 
+      <h3>实测更新（2026 年 11 月 17 日）：被要求 KYC 时返回的是 <code>created</code></h3>
+      <p>2026 年 11 月 17 日，我们对旗下一个账号做了同样的自查，看到的不再是 <code>not_required</code>，而是下面这段完整返回——平台已经为该账号<strong>创建了一条身份验证任务</strong>：</p>
+      <pre><code>{
+  "status": "created",
+  "check_kind": "identity_verification",
+  "vendor_inquiry_id": "inq_AqWNSC5HbA9fKJ6aNJSasHPz2294BX",
+  "vendor_inquiry_url": null,
+  "should_poll": true,
+  "created_at": "2026-11-17T09:33:11.487513Z",
+  "updated_at": "2026-11-17T09:33:11.487513Z",
+  "completed_at": null
+}</code></pre>
+      <figure class="shot">
+        <img src="/blog/img/kyc_status_created.webp" width="1510" height="299" alt="claude.ai 的 kyc_status 接口返回 status 为 created、check_kind 为 identity_verification，说明该账号已被要求实名验证且尚未完成" loading="lazy" />
+        <figcaption>2026 年 11 月 17 日实测截图：kyc_status 返回 created（identity_verification），代表该账号需要先通过 KYC 才能继续充值。</figcaption>
+      </figure>
+      <p>几个关键字段这样读：<code>status</code> 为 <code>created</code> 表示 KYC 检查<strong>已创建但尚未完成</strong>（<code>completed_at</code> 仍为 <code>null</code>）；<code>check_kind</code> 为 <code>identity_verification</code>，即身份验证类型；<code>should_poll</code> 为 <code>true</code> 表示页面会持续轮询该接口，等你完成验证。换句话说，<strong>看到 <code>created</code> 就等于确认：这个账号充值前必须先过 KYC</strong>——页面上对应的表现就是弹出上传证件与实时自拍的指引。</p>
+
       <h2>三、结果怎么读</h2>
       <p>把可能出现的几种情况对着看一遍：</p>
       <table>
         <tr><th>返回情况</th><th>含义</th><th>建议</th></tr>
         <tr><td><code>status: "not_required"</code></td><td>当前不需要 KYC</td><td>正常走充值流程</td></tr>
+        <tr><td><code>status: "created"</code>（<code>check_kind: "identity_verification"</code>）</td><td>已被要求实名验证，检查已创建、尚未完成</td><td>按第四节处理，完成验证后再充值</td></tr>
         <tr><td>页面直接弹窗，要求上传证件 / 自拍</td><td>已被要求实名验证</td><td>按第四节处理</td></tr>
         <tr><td>找不到含 <code>kyc</code> 的请求</td><td>接口可能已调整，或登录账号不对</td><td>确认登录的是本人要充值的账号后刷新重试</td></tr>
       </table>

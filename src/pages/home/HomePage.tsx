@@ -153,12 +153,12 @@ export default function HomePage() {
               Claude Pro / Max 会员代充
             </h3>
             <div className="mb-4 mt-2 flex items-baseline gap-1">
-              <span className="font-mono text-3xl font-black text-hyper-indigo dark:text-indigo-400">¥145</span>
-              <span className="text-xs text-slate-400">起 · Pro / Max 三档套餐</span>
+              <span className="font-mono text-3xl font-black text-hyper-indigo dark:text-indigo-400">¥158</span>
+              <span className="text-xs text-slate-400">起 · Pro / Max / KYC 四档</span>
             </div>
             <ul className="mb-6 space-y-2 text-sm text-slate-600 dark:text-slate-300">
               <li>✓ 官方渠道正规充值，非中转 / 镜像 / 黑卡通道</li>
-              <li>✓ Pro ¥145 · Max 5x ¥1050 · Max 20x ¥2000</li>
+              <li>✓ Pro ¥158（iOS 直充）· Max 5x ¥1199 起 · Max 20x ¥2199 起</li>
               <li>✓ 已有会员可补差价升级</li>
               <li>✓ 只质保订阅 · 公司客户可代开发票</li>
             </ul>

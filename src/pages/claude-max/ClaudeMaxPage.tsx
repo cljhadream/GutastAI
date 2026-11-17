@@ -663,9 +663,9 @@ export default function ClaudeMaxPage() {
               <div className="mb-1 font-mono text-xs font-bold uppercase tracking-widest text-hyper-indigo dark:text-indigo-400">
                 ALSO AVAILABLE
               </div>
-              <h2 className="text-lg font-black tracking-tight">已有自己的 Claude 账号？官方渠道代充 ¥145 起</h2>
+              <h2 className="text-lg font-black tracking-tight">已有自己的 Claude 账号？官方渠道充值 ¥158 起</h2>
               <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                Claude Pro / Max 会员代充：只需 Organization ID，官方渠道划扣，已有会员可补差价升级。
+                Claude Pro 仅 iOS 直充，Max 可选成品号或仅充值，官方渠道，已有会员可补差价升级。
               </p>
             </div>
             <span className="inline-flex shrink-0 items-center gap-1.5 text-sm font-bold text-hyper-indigo dark:text-indigo-400">
