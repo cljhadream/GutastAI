@@ -977,6 +977,9 @@ interface KycHistoryEntry {
 
 const KYC_HISTORY_KEY = 'gutast-claude-kyc-history';
 const KYC_HISTORY_MAX = 6;
+// Local event fired after every history write so the two mounted instances
+// of KycSelfCheckBody (inline card + hero modal) stay in sync.
+const KYC_HISTORY_EVENT = 'gutast-kyc-history-updated';
 
 function loadKycHistory(): KycHistoryEntry[] {
   try {
@@ -995,6 +998,9 @@ function recordKycHistory(status: string): KycHistoryEntry[] {
   } catch {
     // Storage full / disabled: history is best-effort.
   }
+  // The self-check body is mounted twice (inline card + hero modal); keep
+  // every instance in sync via a local event.
+  window.dispatchEvent(new CustomEvent(KYC_HISTORY_EVENT));
   return next;
 }
 
@@ -1062,6 +1068,30 @@ function kycStatusView(status: string): { label: string; tone: Tone; headline: s
 
 /** KYC self-check card: paste the kyc response, parse locally, keep local history. */
 function KycCheckCard() {
+  return (
+    // The full inline card (kept for users who scroll down naturally); the
+    // hero entry opens a modal with the same body instead of jumping here.
+    <section id="kyc-check" className={CARD_CLS}>
+      <h2 className="mb-2 flex items-center gap-2.5 text-lg font-black tracking-tight">
+        <span className="h-4 w-1 rounded-full bg-fuchsia-500" />
+        KYC 状态自查
+      </h2>
+      <p className="mb-4 text-xs leading-relaxed text-slate-400 dark:text-slate-500">
+        充值 / 续费前确认账号是否被要求实名认证。kyc 接口需要 claude.ai 登录态，第三方页面受跨域与
+        Cookie 限制无法代查，所以由你拿到返回 JSON、本页本地解析——推荐用上方「打开接口地址」方式，无需开发者工具；
+        粘贴的内容与输入的组织 ID 都不会发送到任何服务器。
+      </p>
+      <KycSelfCheckBody />
+    </section>
+  );
+}
+
+/**
+ * The actual self-check interactions, mounted twice: inside the inline card
+ * and inside the hero modal. `compact` hides the DevTools fallback and the
+ * history list so the modal stays quick to scan.
+ */
+function KycSelfCheckBody({ compact = false }: { compact?: boolean }) {
   const [pasted, setPasted] = useState('');
   const [result, setResult] = useState<KycParseResult | null>(null);
   const [history, setHistory] = useState<KycHistoryEntry[]>([]);
@@ -1071,9 +1101,13 @@ function KycCheckCard() {
   const pasteRef = useRef<HTMLTextAreaElement | null>(null);
 
   // Local-only read, deferred to an effect so the prerendered snapshot (R3)
-  // never carries build-machine data.
+  // never carries build-machine data. A local event keeps the modal and the
+  // inline card in sync after either one records an entry.
   useEffect(() => {
-    setHistory(loadKycHistory());
+    const refresh = () => setHistory(loadKycHistory());
+    refresh();
+    window.addEventListener(KYC_HISTORY_EVENT, refresh);
+    return () => window.removeEventListener(KYC_HISTORY_EVENT, refresh);
   }, []);
 
   const handleParse = () => {
@@ -1108,18 +1142,7 @@ function KycCheckCard() {
   const view = data ? kycStatusView(data.status) : null;
 
   return (
-    // Anchored from the hero entry bar; scroll-mt keeps the heading clear.
-    <section id="kyc-check" className={`${CARD_CLS} scroll-mt-4`}>
-      <h2 className="mb-2 flex items-center gap-2.5 text-lg font-black tracking-tight">
-        <span className="h-4 w-1 rounded-full bg-fuchsia-500" />
-        KYC 状态自查
-      </h2>
-      <p className="mb-4 text-xs leading-relaxed text-slate-400 dark:text-slate-500">
-        充值 / 续费前确认账号是否被要求实名认证。kyc 接口需要 claude.ai 登录态，第三方页面受跨域与
-        Cookie 限制无法代查，所以由你拿到返回 JSON、本页本地解析——推荐用下方「打开接口地址」方式，无需开发者工具；
-        粘贴的内容与输入的组织 ID 都不会发送到任何服务器。
-      </p>
-
+    <>
       {/* Method 1 (recommended): open the kyc_status endpoint directly with the
           Organization ID — no DevTools needed. All local, nothing submitted. */}
       <div className="mb-4 rounded-xl border border-hyper-lightBorder/70 bg-hyper-lightBg/60 p-3.5 dark:border-hyper-darkBorder/70 dark:bg-hyper-darkBg/60">
@@ -1214,7 +1237,9 @@ function KycCheckCard() {
         </details>
       </div>
 
-      {/* Method 2 (fallback): the original DevTools capture flow. */}
+      {/* Method 2 (fallback): the original DevTools capture flow. Hidden in
+          the modal (compact) so the quick-check surface stays scannable. */}
+      {!compact && (
       <details className="group/kyc mb-4 rounded-xl border border-hyper-lightBorder/70 px-4 py-3 dark:border-hyper-darkBorder/70">
         <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-bold text-slate-600 dark:text-slate-300 [&::-webkit-details-marker]:hidden">
           方式二（备选）· F12 抓包三步图文
@@ -1274,6 +1299,7 @@ function KycCheckCard() {
           </li>
         </ol>
       </details>
+      )}
 
       {/* Paste box + actions */}
       <textarea
@@ -1398,39 +1424,100 @@ function KycCheckCard() {
         </div>
       )}
 
-      {/* Local history */}
-      <div className="mt-4 border-t border-hyper-lightBorder/60 pt-3 dark:border-hyper-darkBorder/60">
-        <div className="mb-1 flex items-center justify-between gap-4">
-          <span className="text-xs font-bold text-slate-500 dark:text-slate-400">自查记录（仅保存在你的浏览器）</span>
-          {history.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setHistory(clearKycHistory())}
-              className="rounded-lg border border-hyper-lightBorder px-2.5 py-1 text-[11px] font-bold text-slate-500 transition hover:border-red-400/60 hover:text-red-500 dark:border-hyper-darkBorder dark:text-slate-400"
-            >
-              清除
-            </button>
+      {/* Local history — inline card only; the modal is a quick-check surface */}
+      {!compact && (
+        <div className="mt-4 border-t border-hyper-lightBorder/60 pt-3 dark:border-hyper-darkBorder/60">
+          <div className="mb-1 flex items-center justify-between gap-4">
+            <span className="text-xs font-bold text-slate-500 dark:text-slate-400">自查记录（仅保存在你的浏览器）</span>
+            {history.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setHistory(clearKycHistory())}
+                className="rounded-lg border border-hyper-lightBorder px-2.5 py-1 text-[11px] font-bold text-slate-500 transition hover:border-red-400/60 hover:text-red-500 dark:border-hyper-darkBorder dark:text-slate-400"
+              >
+                清除
+              </button>
+            )}
+          </div>
+          {history.length === 0 ? (
+            <p className="text-xs text-slate-400 dark:text-slate-500">暂无记录。解析一次后，这里会按时间保留最近 6 条。</p>
+          ) : (
+            <ul className="divide-y divide-hyper-lightBorder/60 dark:divide-hyper-darkBorder/60">
+              {history.map((entry) => {
+                const entryView = kycStatusView(entry.status);
+                return (
+                  <li key={entry.t} className="flex flex-wrap items-center justify-between gap-x-4 py-2 text-sm">
+                    <Badge tone={entryView.tone}>{entryView.label}</Badge>
+                    <span className="font-mono text-xs text-slate-400">
+                      {new Date(entry.t).toLocaleString('zh-CN', { hour12: false })}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
           )}
         </div>
-        {history.length === 0 ? (
-          <p className="text-xs text-slate-400 dark:text-slate-500">暂无记录。解析一次后，这里会按时间保留最近 6 条。</p>
-        ) : (
-          <ul className="divide-y divide-hyper-lightBorder/60 dark:divide-hyper-darkBorder/60">
-            {history.map((entry) => {
-              const entryView = kycStatusView(entry.status);
-              return (
-                <li key={entry.t} className="flex flex-wrap items-center justify-between gap-x-4 py-2 text-sm">
-                  <Badge tone={entryView.tone}>{entryView.label}</Badge>
-                  <span className="font-mono text-xs text-slate-400">
-                    {new Date(entry.t).toLocaleString('zh-CN', { hour12: false })}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        )}
+      )}
+    </>
+  );
+}
+
+/**
+ * In-place modal hosting the compact KYC self-check flow. Opened straight
+ * from the hero entry: an overlay instead of an anchor jump means the user
+ * never leaves the viewport — no scroll past the checks above, and closing
+ * returns them to the exact spot they left.
+ */
+function KycSelfCheckModal({ onClose }: { onClose: () => void }) {
+  // Escape closes; page scroll is locked while open so the background cannot
+  // drift under the overlay.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [onClose]);
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="KYC 状态自查"
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/60 p-4 backdrop-blur-sm sm:p-8"
+    >
+      {/* my-auto centers short content; tall content still scrolls within
+          the overlay instead of getting cut off. */}
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="my-auto w-full max-w-2xl rounded-2xl border border-hyper-lightBorder bg-hyper-lightBg p-5 shadow-2xl dark:border-hyper-darkBorder dark:bg-hyper-darkBg sm:p-6"
+      >
+        <div className="mb-1 flex items-start justify-between gap-4">
+          <h2 className="flex items-center gap-2.5 text-lg font-black tracking-tight">
+            <span className="h-4 w-1 rounded-full bg-fuchsia-500" />
+            KYC 状态自查
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="关闭 KYC 自查弹层"
+            className="shrink-0 rounded-lg border border-hyper-lightBorder px-2.5 py-1 text-sm font-bold text-slate-500 transition hover:border-red-400/60 hover:text-red-500 dark:border-hyper-darkBorder dark:text-slate-400"
+          >
+            关闭 ✕
+          </button>
+        </div>
+        <p className="mb-4 text-xs leading-relaxed text-slate-400 dark:text-slate-500">
+          就地完成自查，关闭后页面位置不变。下方检测结果出来后，可直接点击下一步指引；上方各项检测不受影响。
+        </p>
+        <KycSelfCheckBody compact />
       </div>
-    </section>
+    </div>
   );
 }
 
@@ -1461,6 +1548,9 @@ export default function ClaudeRiskCheckPage() {
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [checkedAt, setCheckedAt] = useState<Date | null>(null);
   const [cardFailed, setCardFailed] = useState(false);
+  // KYC self-check modal (opened from the hero entry): an in-place overlay
+  // instead of an anchor jump, so the user never scrolls past the checks.
+  const [kycModalOpen, setKycModalOpen] = useState(false);
   // Bumped on every (re-)run; results from an older run are dropped so a
   // re-check never mixes data from two runs.
   const runRef = useRef(0);
@@ -1668,21 +1758,26 @@ export default function ClaudeRiskCheckPage() {
         </label>
 
         {/* KYC entry (top of page): most accounts now trigger KYC before
-            recharge, so surface it right below the hero and anchor-link down
-            to the self-check card. */}
-        <a
-          href="#kyc-check"
-          className="mx-auto mt-6 flex max-w-2xl flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-amber-400/70 bg-amber-500/10 px-5 py-4 text-left transition hover:bg-amber-500/20"
+            recharge, so surface it right below the hero. Opens an in-place
+            modal — no anchor scroll, no skipped checks, position preserved. */}
+        <button
+          type="button"
+          onClick={() => setKycModalOpen(true)}
+          className="group mx-auto mt-6 flex max-w-2xl flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-amber-400/70 bg-amber-500/10 px-5 py-4 text-left transition hover:bg-amber-500/20"
         >
           <span className="min-w-0 flex-1 text-xs leading-relaxed text-amber-800 dark:text-amber-200">
             <span className="font-black">充值 / 续费前先查 KYC：</span>
             目前账号（尤其新注册）基本都会被要求 KYC 实名认证，触发后无法继续充值。登录 claude.ai
-            后复制组织 ID，粘贴到本页即可本地自查。
+            后复制组织 ID，粘贴进来即可本地自查，不用离开本页。
           </span>
-          <span className="shrink-0 rounded-xl bg-amber-500 px-4 py-2 text-xs font-black text-white shadow transition hover:opacity-90">
-            自查 KYC 状态 ↓
+          <span className="shrink-0 rounded-xl bg-amber-500 px-4 py-2 text-xs font-black text-white shadow transition group-hover:opacity-90">
+            立即自查 KYC 状态
           </span>
-        </a>
+        </button>
+
+        {/* The in-place modal: overlay keeps the page (and the checks above)
+            exactly where the user left them when closed. */}
+        {kycModalOpen && <KycSelfCheckModal onClose={() => setKycModalOpen(false)} />}
       </section>
 
       <div className="mx-auto max-w-4xl space-y-6 px-6 pb-16">

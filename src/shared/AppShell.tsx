@@ -125,6 +125,7 @@ const GUIDE_GROUPS: { title: string; links: { href: string; label: string }[] }[
       // two deep-dives above instead of repeating their detail sections.
       { href: '/blog/claude-pro-recharge-tutorial', label: 'Pro 充值教程' },
       { href: '/blog/claude-kyc-verification-guide', label: '充值 KYC 自查' },
+      { href: '/blog/claude-after-sales-wechat-guide', label: '充值后售后与企微' },
     ],
   },
   {
@@ -136,6 +137,7 @@ const GUIDE_GROUPS: { title: string; links: { href: string; label: string }[] }[
       { href: '/blog/claude-chinese-ui-analysis', label: '中文版上线解读' },
       { href: '/blog/claude-code-ipv6-issue', label: 'Claude Code 关闭 IPv6 指南' },
       { href: '/blog/claude-code-timezone-risk-check', label: 'Claude Code 时区自查指南' },
+      { href: '/blog/claude-session-key-guide', label: 'Session Key 提取指南' },
     ],
   },
 ];
