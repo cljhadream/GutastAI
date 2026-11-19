@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="index, follow" />
+  <meta name="theme-color" content="#06070B" />
+  <link rel="icon" type="image/png" sizes="48x48" href="/UI/favicon-48.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/UI/apple-touch-icon.png" />
+  <title>Claude Session Key（SK）怎么获取？插件一键提取 + 开发者工具手动复制（2026）</title>
+  <meta name="description" content="Claude Session Key（SK，sessionKey Cookie）怎么获取？两种方法：Chrome 插件一键提取最省事；也可在开发者工具 Application → Cookies 中手动复制。附 SK 安全须知：只交给可信商家，用完登出让 SK 立即失效。" />
+  <link rel="canonical" href="https://www.gutast.com/blog/claude-session-key-guide" />
+  <meta property="og:title" content="Claude Session Key（SK）怎么获取？插件一键提取 + 开发者工具手动复制（2026）" />
+  <meta property="og:description" content="两种提取 Claude Session Key 的方法：Chrome 插件一键复制，或开发者工具 Application → Cookies 手动获取。附 SK 安全须知与失效处理。" />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://www.gutast.com/blog/claude-session-key-guide" />
+  <meta property="og:site_name" content="Gutast AI" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://www.gutast.com/UI/og-cover.png" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Article",
+        "@id": "https://www.gutast.com/blog/claude-session-key-guide#article",
+        "headline": "Claude Session Key（SK）怎么获取？插件一键提取 + 开发者工具手动复制（2026）",
+        "description": "两种提取 Claude Session Key 的方法：Chrome 插件一键复制，或开发者工具 Application → Cookies 手动获取。附 SK 安全须知与失效处理。",
+        "inLanguage": "zh-CN",
+        "datePublished": "2026-11-19",
+        "dateModified": "2026-11-19",
+        "author": {
+          "@type": "Organization",
+          "name": "Gutast AI 内容团队",
+          "url": "https://www.gutast.com/"
+        },
+        "publisher": {
+          "@type": "Organization",
+          "@id": "https://www.gutast.com/#organization",
+          "name": "Gutast AI",
+          "logo": {
+            "@type": "ImageObject",
+            "url": "https://www.gutast.com/UI/logo/300_300.webp"
+          }
+        },
+        "mainEntityOfPage": "https://www.gutast.com/blog/claude-session-key-guide",
+        "image": "https://www.gutast.com/UI/og-cover.png",
+        "articleSection": "开发者指南"
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "首页", "item": "https://www.gutast.com/" },
+          { "@type": "ListItem", "position": 2, "name": "开发者指南", "item": "https://www.gutast.com/#faq-section" },
+          { "@type": "ListItem", "position": 3, "name": "Claude 获取 SK（Session Key）" }
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Claude 的 SK（Session Key）和 API Key 是一回事吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "不是。SK 是 claude.ai 写入浏览器的 sessionKey Cookie，以 sk-ant-sid01 开头，相当于网页版登录凭证；API Key 在 Anthropic 控制台创建，以 sk-ant-api03 开头，用于调用开发者 API，两者来源和用途都不同。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "把 Claude Session Key 交给别人安全吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "有风险。持有 SK 的人不需要密码和验证码就能直接登录你的 Claude 网页版账号，因此 SK 只应提供给信得过的商家或服务方，并且使用完成后在 claude.ai 上登出，让已分享的 SK 立即失效。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "提取 Session Key 会导致 Claude 封号吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "不会。读取自己浏览器里的 Cookie 属于本地操作，Anthropic 无法感知，也不改变任何账号行为。真正的风险点在于把 SK 交给谁，而不是提取这个动作本身。"
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root{color-scheme:dark}
+    *{box-sizing:border-box}
+    body{margin:0;background:#06070B;color:#CBD5E1;font:16px/1.85 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif}
+    a{color:#FF8A50;text-decoration:none}
+    a:hover{text-decoration:underline}
+    .wrap{max-width:760px;margin:0 auto;padding:0 20px}
+    header.site{border-bottom:1px solid #1F2436}
+    header.site .wrap{display:flex;justify-content:space-between;align-items:center;padding-top:18px;padding-bottom:18px}
+    .brand{color:#fff;font-weight:800;font-size:18px;letter-spacing:.5px}
+    .brand small{color:#64748B;font-weight:400;font-size:12px;margin-left:8px}
+    .crumbs{font-size:13px;color:#64748B;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;margin:26px 0 4px}
+    .crumbs a{color:#94A3B8}
+    h1{color:#fff;font-size:26px;line-height:1.5;margin:14px 0 8px}
+    .meta{color:#64748B;font-size:13px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;margin-bottom:30px}
+    main{padding-bottom:24px}
+    h2{color:#F1F5F9;font-size:19px;margin:38px 0 10px;padding-left:12px;border-left:3px solid #FF5E1E}
+    h3{color:#E2E8F0;font-size:16px;margin:22px 0 8px}
+    p,li{margin:0 0 12px}
+    ul,ol{padding-left:22px;margin:0 0 14px}
+    table{width:100%;border-collapse:collapse;margin:14px 0 22px;font-size:14px}
+    th,td{border:1px solid #1F2436;padding:9px 12px;text-align:left;vertical-align:top}
+    th{background:#0D0F17;color:#F1F5F9;white-space:nowrap}
+    .note{border-left:3px solid #FFB800;background:rgba(255,184,0,.07);padding:12px 16px;border-radius:0 10px 10px 0;font-size:14px;margin:16px 0}
+    .danger{border-left:3px solid #EF4444;background:rgba(239,68,68,.07);padding:12px 16px;border-radius:0 10px 10px 0;font-size:14px;margin:16px 0}
+    code{background:#0D0F17;border:1px solid #1F2436;border-radius:6px;padding:1px 7px;font-size:13.5px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;color:#F1F5F9}
+    strong{color:#F1F5F9}
+    figure.shot{margin:18px 0 22px;border:1px solid #1F2436;border-radius:12px;overflow:hidden;background:#0B0D15}
+    figure.shot img{width:100%;display:block}
+    figure.shot img.narrow{max-width:480px;margin:0 auto}
+    figure.shot figcaption{padding:10px 16px 12px;font-size:12.5px;color:#64748B;text-align:center;line-height:1.8;border-top:1px solid #1F2436}
+    .cta{border:1px solid #1F2436;background:linear-gradient(135deg,rgba(255,94,30,.10),rgba(255,94,30,.02));border-radius:14px;padding:22px 24px;margin:40px 0 8px}
+    .cta h2{margin:0 0 8px;border:none;padding:0;font-size:18px}
+    .cta p{font-size:14.5px;margin-bottom:14px}
+    .cta .btn{display:inline-block;background:#FF5E1E;color:#fff;font-weight:700;font-size:14.5px;padding:10px 22px;border-radius:10px}
+    .cta .btn:hover{text-decoration:none;background:#FF7A42}
+    .related{border-top:1px solid #1F2436;margin-top:34px;padding-top:20px;font-size:14.5px}
+    .related h2{font-size:16px;margin:0 0 10px}
+    .related ul{list-style:none;padding:0;margin:0}
+    .related li{margin:0 0 8px}
+    footer{border-top:1px solid #1F2436;margin-top:44px;padding:26px 20px 40px;text-align:center;font-size:12.5px;color:#64748B;line-height:2}
+    @media(max-width:600px){h1{font-size:22px}}
+  </style>
+</head>
+<body>
+  <header class="site">
+    <div class="wrap">
+      <a class="brand" href="/">Gutast AI<small>开发者算力加速引擎</small></a>
+      <a href="/">← 返回首页</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <nav class="crumbs" aria-label="面包屑导航"><a href="/">首页</a> › 开发者指南 › Claude 获取 SK（Session Key）</nav>
+    <article>
+      <h1>Claude Session Key（SK）怎么获取？插件一键提取 + 开发者工具手动复制（2026）</h1>
+      <p class="meta">发布于 2026 年 11 月 19 日 · 阅读约 5 分钟 · 作者：Gutast AI 内容团队</p>
+
+      <p>在使用 Claude 的过程中，有些场景需要你提供 <strong>Session Key（简称 SK）</strong>：比如让可信的服务方协助处理账号事务、使用需要 SK 登录态的共享账号服务，或部分第三方工具要求粘贴 SK 才能代你执行操作。SK 相当于账号的<strong>临时登录凭证</strong>，提取本身很简单，但交给谁、用完怎么处理，比提取方法更值得在意。本文给出两种经过实测的提取方法，以及三条安全红线。</p>
+
+      <h2>一、SK 是什么，先掂清它的分量</h2>
+      <p>SK 就是 claude.ai 写入你浏览器的一条名为 <code>sessionKey</code> 的 Cookie，值以 <code>sk-ant-sid01</code> 开头。它记录的是你的<strong>网页版登录状态</strong>——<strong>任何人拿到这串值，不需要密码、不需要验证码，就能直接进入你的 Claude 账号</strong>。所以对待 SK 的正确心态是：把它当成一串"能开门的钥匙"，而不是一串普通文本。</p>
+      <p>注意别把它和 <strong>API Key</strong> 混为一谈：</p>
+      <table>
+        <tr><th>对比项</th><th>Session Key（SK）</th><th>API Key</th></tr>
+        <tr><td>是什么</td><td>claude.ai 的登录态 Cookie</td><td>Anthropic 控制台创建的接口密钥</td></tr>
+        <tr><td>值的前缀</td><td><code>sk-ant-sid01…</code></td><td><code>sk-ant-api03…</code></td></tr>
+        <tr><td>怎么获得</td><td>登录 claude.ai 后从浏览器提取（本文方法）</td><td>在 console.anthropic.com 手动创建</td></tr>
+        <tr><td>能做什么</td><td>以你的身份进入网页版账号</td><td>调用 API，接触不到网页账号</td></tr>
+      </table>
+      <div class="danger"><strong>先记住一条再往下看：SK 不要发到群里、不要出现在未打码的截图里、不要交给来路不明的"客服"。</strong></div>
+
+      <h2>二、方法一（最推荐）：Chrome 插件一键提取</h2>
+      <p>这是最省事的方式，两步完成：</p>
+      <ol>
+        <li>在 Chrome 网上应用店安装插件 <a href="https://chromewebstore.google.com/detail/claude-session-key/ppofmhjkjfinjpidlidepeonimpjmadj" target="_blank" rel="noopener noreferrer">Claude Session Key</a>；</li>
+        <li>打开并登录 <a href="https://claude.ai" target="_blank" rel="noopener noreferrer">claude.ai</a>，在 Claude 页面上点开插件图标，<strong>一键复制 SessionKey</strong>。</li>
+      </ol>
+      <p>插件的优点是<strong>不用进开发者工具、不会复制漏字符</strong>——SK 动辄上百个字符，手动圈选很容易少复制一两位，排查起来极其麻烦。适合不熟悉开发者工具、或需要频繁提取的用户。</p>
+
+      <h2>三、方法二：开发者工具手动提取</h2>
+      <p>不装插件也可以手动提取，原理都是在浏览器开发者工具里读 <code>sessionKey</code> 这条 Cookie 的完整值。</p>
+
+      <h3>Windows 用户（Chrome / Edge）</h3>
+      <ol>
+        <li>打开并登录 claude.ai，按 <code>F12</code> 打开开发者工具；</li>
+        <li>切换到顶部的 <strong>Application（应用）</strong> 面板；</li>
+        <li>在左侧依次展开 <strong>Storage → Cookies → https://claude.ai</strong>；</li>
+        <li>在列表中找到 <code>sessionKey</code>，双击 <strong>Value</strong> 列，<strong>复制完整值</strong>（以 <code>sk-ant-sid01</code> 开头）。</li>
+      </ol>
+      <figure class="shot">
+        <img src="/blog/img/claude-sk-devtools-sessionkey.webp" width="1863" height="848" alt="在 Chrome 开发者工具的 Application 面板中，依次打开 Storage → Cookies → https://claude.ai，找到 sessionKey 并复制完整 Value" loading="lazy" />
+        <figcaption>Windows 手动提取示意：Application 面板 → Storage → Cookies → claude.ai，找到 sessionKey 复制完整 Value（sk-ant-sid01 开头）。</figcaption>
+      </figure>
+
+      <h3>Mac 用户（Safari）</h3>
+      <ol>
+        <li>如果菜单栏里没有"开发者"入口，先在 Safari 的<strong>设置 → 高级</strong>中勾选启用网页开发者功能；</li>
+        <li>打开并登录 claude.ai，点击菜单栏<strong>视图 → 开发者 → 检查元素</strong>（快捷键 <code>⌥⌘C</code>）打开检查器；</li>
+        <li>在检查器中切换到<strong>存储</strong>标签，选择 <strong>Cookie → claude.ai</strong>；</li>
+        <li>找到 <code>sessionKey</code>，复制完整值。</li>
+      </ol>
+      <figure class="shot">
+        <img class="narrow" src="/blog/img/claude-sk-safari-mac.webp" width="1216" height="1330" alt="Mac 上通过 Safari 菜单栏的视图 → 开发者 → 检查元素打开检查器" loading="lazy" />
+        <figcaption>Mac 手动提取示意：Safari 菜单栏 → 视图 → 开发者 → 检查元素（⌥⌘C），随后在检查器的存储标签中查看 Cookie。</figcaption>
+      </figure>
+      <div class="note"><strong>提示：</strong>Mac 上装了 Chrome 的话，直接按 <code>F12</code>（或 <code>⌥⌘I</code>）走与 Windows 相同的 Application → Cookies 路径即可，不必非用 Safari。</div>
+
+      <h2>四、拿到 SK 之后：三条安全红线</h2>
+      <ol>
+        <li><strong>只提供给信得过的商家</strong>。SK 等同于账号的临时钥匙，谁拿到谁就能登录你的账号。分享之前先确认对方身份与口碑，来历不明的"代充客服""官方人员"一律不给。</li>
+        <li><strong>传输与留档都要打码</strong>。SK 不要发在公开群聊、工单截图或社交平台私信里；必须发送时，确认收件方唯一且渠道可靠。</li>
+        <li><strong>用完立刻登出，让 SK 失效</strong>。协作完成后，在 claude.ai 上<strong>登出账号</strong>——原 sessionKey 会随之失效，对方手里的 SK 立刻变成一串废字符。这比事后改密码更快捷，也更稳妥。</li>
+      </ol>
+      <p>一句话总结提取与保管的节奏：<strong>用的时候提取，用完就登出作废，别让一把钥匙长期挂在门上</strong>。</p>
+
+      <h2>五、常见问题</h2>
+      <h3>Q：SK 和 API Key 是一回事吗？</h3>
+      <p>不是。SK（<code>sk-ant-sid01…</code>）是网页版登录态 Cookie；API Key（<code>sk-ant-api03…</code>）在控制台创建、用于调用接口，两者来源与用途都不同，不能互相替代。</p>
+      <h3>Q：提取 SK 会导致封号吗？</h3>
+      <p>不会。读取自己浏览器里的 Cookie 属于本地操作，Anthropic 无法感知，也不改变任何账号行为。真正的风险点在于把 SK 交给谁，而不是提取这个动作本身。</p>
+      <h3>Q：SK 会过期吗？失效了怎么办？</h3>
+      <p>会。登出账号后原 SK 立即失效，长期未使用也可能自然过期。失效后让对方重新按本文方法提取一份即可；如果是因为登出导致失效，重新登录后再提取就是新钥匙。</p>
+
+      <div class="cta">
+        <h2>充值 Claude，全程不需要交出 SK 或密码</h2>
+        <p>Gutast AI 走官方会话代付模式：自有账号、支付宝/微信人民币直付、全程无需密码与验证码，可开发票。Claude Pro / Max 与 Claude Code 同路径支持。</p>
+        <a class="btn" href="/claude-code">前往办理页 →</a>
+      </div>
+
+      <div class="related">
+        <h2>延伸阅读</h2>
+        <ul>
+          <li><a href="/blog/claude-kyc-verification-guide">Claude 充值弹 KYC 怎么查？三步自查账号是否需要实名</a></li>
+          <li><a href="/blog/claude-registration-guide">Claude 注册与使用完整指南</a></li>
+          <li><a href="/blog/claude-ban-risk-guide">Claude 封号机制与防封指南</a></li>
+          <li><a href="/claude-ip">Claude IP 风控检测（免费在线，充值前先自查环境）</a></li>
+        </ul>
+      </div>
+    </article>
+  </main>
+
+  <footer>
+    <div>© 2026 Gutast AI (gutast.com) · 专注为研发与极客加速顶尖 AI 算力</div>
+    <div>
+      <a href="/">首页</a> ·
+      <a href="/terms-of-service">服务协议</a> ·
+      <a href="/refund-policy">退款与质保政策</a> ·
+      <a href="/privacy-policy">隐私声明</a>
+    </div>
+  </footer>
+</body>
+</html>

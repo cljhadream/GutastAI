@@ -279,7 +279,7 @@ const FAQ_ITEMS: { q: string; a: string }[] = [
   },
   {
     q: '怎么查账号要不要 KYC？',
-    a: '登录 claude.ai 打开设置页，在开发者工具的 Network 标签筛选 kyc，把请求返回粘贴到本页「KYC 状态自查」卡片即可本地解析：not_required 表示无需实名，created 表示已创建身份验证任务。解析在你的浏览器完成，不会发送任何数据。',
+    a: '最快方式：登录 claude.ai 在「设置 → 个人资料」里复制组织 ID，粘贴到本页「KYC 状态自查」卡片，点按钮直接打开 kyc_status 接口，把返回 JSON 复制回来即可本地解析：not_required 表示无需实名，created 表示已创建身份验证任务，verified 表示实名已通过。解析在你的浏览器完成，不会发送任何数据。',
   },
 ];
 
@@ -311,7 +311,7 @@ const PRINCIPLES: { title: string; body: string }[] = [
   },
   {
     title: 'KYC 状态是怎么查的',
-    body: 'kyc 接口需要 claude.ai 登录态，第三方页面受跨域与 Cookie 限制无法代查，因此采用手动方式：你在已登录的设置页用开发者工具复制 kyc 请求的返回，粘贴到本页「KYC 状态自查」卡片，解析全部在浏览器本地完成、不上传任何数据。status 为 not_required 表示无需实名，created 表示平台已创建身份验证任务。',
+    body: 'kyc 接口需要 claude.ai 登录态，第三方页面受跨域与 Cookie 限制无法代查，因此采用手动方式：推荐登录 claude.ai 后在「设置 → 个人资料」里复制组织 ID，在本页点按钮直接打开 kyc_status 接口；也可以在设置页用开发者工具筛选 kyc 复制返回。粘贴到本页后解析全部在浏览器本地完成、不上传任何数据。status 为 not_required 表示无需实名，created 表示平台已创建身份验证任务，verified 表示实名已通过。',
   },
 ];
 
@@ -1018,7 +1018,12 @@ const KYC_CHECK_KIND_LABELS: Record<string, string> = {
   identity_verification: '身份验证（证件 + 实时自拍）',
 };
 
-// Verdict per status: the two known states get full interpretations; anything
+// Direct kyc_status endpoint (fast path, no DevTools needed): the
+// Organization ID lives in claude.ai Settings → Profile and is a plain UUID.
+const KYC_ORG_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const kycStatusUrl = (orgId: string) => `https://claude.ai/api/organizations/${orgId}/kyc_status`;
+
+// Verdict per status: the known states get full interpretations; anything
 // else is shown verbatim with a neutral note (never guessed).
 function kycStatusView(status: string): { label: string; tone: Tone; headline: string; note: string } {
   if (status === 'not_required') {
@@ -1037,6 +1042,16 @@ function kycStatusView(status: string): { label: string; tone: Tone; headline: s
       note: '充值 / 续费前需要先完成实名认证（上传证件 + 实时自拍）。建议只走官方流程、不提交任何伪造材料；没有支持地区证件的，可以考虑现成成品号。',
     };
   }
+  // Verified on 2026-11-17: after passing identity verification the same
+  // endpoint returns verified with completed_at set and should_poll false.
+  if (status === 'verified') {
+    return {
+      label: '已通过验证',
+      tone: 'good',
+      headline: '该账号已完成 KYC 实名认证',
+      note: '身份验证任务已通过，账号可以正常充值 / 续费。verified 是长期状态，一般无需重复自查。',
+    };
+  }
   return {
     label: status,
     tone: 'muted',
@@ -1050,6 +1065,10 @@ function KycCheckCard() {
   const [pasted, setPasted] = useState('');
   const [result, setResult] = useState<KycParseResult | null>(null);
   const [history, setHistory] = useState<KycHistoryEntry[]>([]);
+  const [orgId, setOrgId] = useState('');
+  const [orgIdError, setOrgIdError] = useState(false);
+  const [openedTip, setOpenedTip] = useState(false);
+  const pasteRef = useRef<HTMLTextAreaElement | null>(null);
 
   // Local-only read, deferred to an effect so the prerendered snapshot (R3)
   // never carries build-machine data.
@@ -1063,24 +1082,142 @@ function KycCheckCard() {
     if (parsed.ok) setHistory(recordKycHistory(parsed.data.status));
   };
 
+  // Method 1: assemble the endpoint locally and open claude.ai in a new tab;
+  // the Organization ID never leaves the browser.
+  const openKycEndpoint = () => {
+    const id = orgId.trim();
+    if (!KYC_ORG_ID_RE.test(id)) {
+      setOrgIdError(true);
+      return;
+    }
+    setOrgIdError(false);
+    // claude.ai blocks iframe embedding (X-Frame-Options + COEP + SameSite
+    // cookies), so a new tab is the only way — bring the user back with a
+    // visible tip instead of letting them wander.
+    window.open(kycStatusUrl(id), '_blank', 'noopener,noreferrer');
+    setOpenedTip(true);
+  };
+
+  // Bring the paste box into view so the "copy then come back" loop is short.
+  const focusPaste = () => {
+    pasteRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    pasteRef.current?.focus({ preventScroll: true });
+  };
+
   const data = result?.ok ? result.data : null;
   const view = data ? kycStatusView(data.status) : null;
 
   return (
-    <section className={CARD_CLS}>
+    // Anchored from the hero entry bar; scroll-mt keeps the heading clear.
+    <section id="kyc-check" className={`${CARD_CLS} scroll-mt-4`}>
       <h2 className="mb-2 flex items-center gap-2.5 text-lg font-black tracking-tight">
         <span className="h-4 w-1 rounded-full bg-fuchsia-500" />
         KYC 状态自查
       </h2>
       <p className="mb-4 text-xs leading-relaxed text-slate-400 dark:text-slate-500">
         充值 / 续费前确认账号是否被要求实名认证。kyc 接口需要 claude.ai 登录态，第三方页面受跨域与
-        Cookie 限制无法代查，所以由你复制返回、本页解析——全程在你的浏览器本地完成，粘贴的内容不会发送到任何服务器。
+        Cookie 限制无法代查，所以由你拿到返回 JSON、本页本地解析——推荐用下方「打开接口地址」方式，无需开发者工具；
+        粘贴的内容与输入的组织 ID 都不会发送到任何服务器。
       </p>
 
-      {/* Three-step guide with screenshots, collapsed by default (image-heavy). */}
+      {/* Method 1 (recommended): open the kyc_status endpoint directly with the
+          Organization ID — no DevTools needed. All local, nothing submitted. */}
+      <div className="mb-4 rounded-xl border border-hyper-lightBorder/70 bg-hyper-lightBg/60 p-3.5 dark:border-hyper-darkBorder/70 dark:bg-hyper-darkBg/60">
+        <p className="text-sm font-black text-slate-700 dark:text-slate-200">
+          方式一（推荐）· 输入组织 ID，直接打开接口
+        </p>
+        <ol className="mt-1.5 space-y-0.5 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+          <li>1. 登录 claude.ai，在「设置 → 个人资料」里复制你的组织 ID（不知道在哪看？展开下方图文指南）</li>
+          <li>2. 粘贴到下面的输入框，点按钮即可在新标签页打开 kyc_status 接口</li>
+          <li>3. 全选复制页面显示的 JSON，回到本页粘贴到输入框点「解析」</li>
+        </ol>
+        <div className="mt-2.5 flex flex-wrap items-stretch gap-2">
+          <input
+            value={orgId}
+            onChange={(e) => {
+              setOrgId(e.target.value);
+              setOrgIdError(false);
+            }}
+            placeholder="粘贴组织 ID，形如 xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+            spellCheck={false}
+            className="min-w-0 flex-1 basis-64 rounded-xl border border-hyper-lightBorder bg-hyper-lightBg px-3 py-2 font-mono text-xs text-slate-900 placeholder:text-slate-400 focus:border-hyper-orange/60 focus:outline-none dark:border-hyper-darkBorder dark:bg-hyper-darkBg dark:text-slate-100 dark:placeholder:text-slate-500"
+          />
+          <button
+            type="button"
+            onClick={openKycEndpoint}
+            disabled={!orgId.trim()}
+            className="rounded-xl bg-hyper-orange px-4 py-2 text-sm font-black text-white shadow transition hover:opacity-90 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            打开 kyc_status 接口 ↗
+          </button>
+        </div>
+        {orgIdError && (
+          <p className="mt-1.5 text-xs font-semibold text-red-500">
+            组织 ID 格式不对：应为一串带 4 个连字符的 32 位字符（如 977019f2-23a8-4669-80f7-ca2725ea7296 这种形状），请重新复制。
+          </p>
+        )}
+        {/* Return-flow tip: claude.ai can't be iframed, so after opening the
+            endpoint in a new tab, guide the user back to the paste box. */}
+        {openedTip && (
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-emerald-300/60 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-700 dark:border-emerald-500/40 dark:text-emerald-300">
+            <span>接口已在新标签页打开：在 claude.ai 页面里 Ctrl+A 全选、Ctrl+C 复制那段 JSON，然后回这里粘贴解析。</span>
+            <button
+              type="button"
+              onClick={focusPaste}
+              className="rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-black text-white transition hover:opacity-90 active:scale-95"
+            >
+              已复制，定位到粘贴框 ↓
+            </button>
+          </div>
+        )}
+        <p className="mt-1.5 text-[11px] text-slate-400 dark:text-slate-500">
+          组织 ID 只是账号标识、不是密码，且仅用于在你的浏览器本地拼接 claude.ai 地址，不会发送给任何服务器。
+        </p>
+
+        {/* Collated visual guides: where to find the Organization ID, and what
+            a passed (verified) response looks like. */}
+        <details className="group/kycguide mt-2.5 rounded-xl border border-hyper-lightBorder/70 px-3.5 py-2.5 dark:border-hyper-darkBorder/70">
+          <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-bold text-slate-600 dark:text-slate-300 [&::-webkit-details-marker]:hidden">
+            图文指南：组织 ID 在哪看？验证通过后接口长什么样？
+            <span className="font-mono text-base text-hyper-orange transition group-open/kycguide:rotate-45">＋</span>
+          </summary>
+          <ol className="mt-3 space-y-4">
+            <li>
+              <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                <span className="font-bold">找组织 ID（3 步）</span>
+                ：① 登录 claude.ai，点左下角你的头像 → ② 点「设置」→ ③ 在「个人资料」里查看「组织 ID」，点击复制。
+              </p>
+              <img
+                src="/claude_get_orgonization_id_guide.webp"
+                alt="登录 Claude 后点击左下角头像，打开设置，在个人资料里复制组织 ID"
+                width={1024}
+                height={576}
+                loading="lazy"
+                className="mt-2 h-auto w-full rounded-lg border border-hyper-lightBorder dark:border-hyper-darkBorder"
+              />
+            </li>
+            <li>
+              <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                <span className="font-bold">通过验证后的返回示例</span>
+                ：已过 KYC 的账号打开接口会看到 status 为 verified，把这段 JSON 复制回本页粘贴解析即可。
+              </p>
+              <img
+                src="/blog/img/kyc_status_verified.png"
+                alt="浏览器直接打开 kyc_status 接口，返回 status 为 verified，说明该账号已通过实名验证"
+                width={1024}
+                height={249}
+                loading="lazy"
+                className="mt-2 h-auto w-full rounded-lg border border-hyper-lightBorder dark:border-hyper-darkBorder"
+              />
+            </li>
+          </ol>
+        </details>
+      </div>
+
+      {/* Method 2 (fallback): the original DevTools capture flow. */}
       <details className="group/kyc mb-4 rounded-xl border border-hyper-lightBorder/70 px-4 py-3 dark:border-hyper-darkBorder/70">
         <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-bold text-slate-600 dark:text-slate-300 [&::-webkit-details-marker]:hidden">
-          怎么拿到 kyc 返回？（三步图文）
+          方式二（备选）· F12 抓包三步图文
           <span className="font-mono text-lg text-hyper-orange transition group-open/kyc:rotate-45">＋</span>
         </summary>
         <ol className="mt-3 space-y-4">
@@ -1140,6 +1277,7 @@ function KycCheckCard() {
 
       {/* Paste box + actions */}
       <textarea
+        ref={pasteRef}
         value={pasted}
         onChange={(e) => setPasted(e.target.value)}
         rows={5}
@@ -1528,6 +1666,23 @@ export default function ClaudeRiskCheckPage() {
           </span>
           隐藏 IP
         </label>
+
+        {/* KYC entry (top of page): most accounts now trigger KYC before
+            recharge, so surface it right below the hero and anchor-link down
+            to the self-check card. */}
+        <a
+          href="#kyc-check"
+          className="mx-auto mt-6 flex max-w-2xl flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-amber-400/70 bg-amber-500/10 px-5 py-4 text-left transition hover:bg-amber-500/20"
+        >
+          <span className="min-w-0 flex-1 text-xs leading-relaxed text-amber-800 dark:text-amber-200">
+            <span className="font-black">充值 / 续费前先查 KYC：</span>
+            目前账号（尤其新注册）基本都会被要求 KYC 实名认证，触发后无法继续充值。登录 claude.ai
+            后复制组织 ID，粘贴到本页即可本地自查。
+          </span>
+          <span className="shrink-0 rounded-xl bg-amber-500 px-4 py-2 text-xs font-black text-white shadow transition hover:opacity-90">
+            自查 KYC 状态 ↓
+          </span>
+        </a>
       </section>
 
       <div className="mx-auto max-w-4xl space-y-6 px-6 pb-16">

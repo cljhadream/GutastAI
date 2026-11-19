@@ -12,6 +12,7 @@
 | 04 | [我的账单复盘：Claude Code 一个晚上到底花多少钱？把 Token 计费拆开给你看](./claude-code-token-cost/README.md) | Token 计费原理：为什么聊得越久每句越贵，附省钱四招和可以照抄的提示词 |
 | 05 | [我的注册整理：把"注册 Claude"拆成三步，新手照着走就行](./claude-signup-three-steps/README.md) | 注册全流程：稳网络（美国住宅 IP）→ 备手机号（两条路线和风险）→ 正式注册，附每步可照抄的清单 |
 | 06 | [我的充值自查：Claude 充值弹 KYC 验证？先花三分钟看你的号要不要](./claude-kyc-status-check/README.md) | KYC 是什么、为什么充值时突然要，附开发者工具查 `kyc_status` 的三步自查和结果判读 |
+| 07 | [让你的成品号长久存活完整指南：把一份 40 分钟的说明书，重写成一张保号清单](./claude-account-longevity-guide/README.md) | 保号主线：风控盯的三层（网络 / 指纹 / 行为）、第一天三件事、七条红线、五个习惯、被封后的正确处理 |
 
 ## 相关资源
 

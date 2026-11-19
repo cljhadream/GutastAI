@@ -156,4 +156,20 @@
     <loc>https://www.gutast.com/blog/claude-kyc-verification-guide</loc>
     <lastmod>2026-11-17</lastmod>
   </url>
+  <!-- Blog article: created 2026-11-19 (how to get the Claude Session Key (SK):
+       Chrome extension one-click extract plus manual DevTools/Safari method,
+       with SK safety rules and logout-to-invalidate advice; leads to
+       /claude-code). -->
+  <url>
+    <loc>https://www.gutast.com/blog/claude-session-key-guide</loc>
+    <lastmod>2026-11-19</lastmod>
+  </url>
+  <!-- Blog article: created 2026-11-19 (Claude after-sales support guide:
+       add WeChat Work (WeCom) support contact as step one, note purchase
+       channel (Taobao/Douyin etc.) for order verification, plus environment
+       self-check, usage rules and FAQ; leads to /claude-ip). -->
+  <url>
+    <loc>https://www.gutast.com/blog/claude-after-sales-wechat-guide</loc>
+    <lastmod>2026-11-19</lastmod>
+  </url>
 </urlset>
