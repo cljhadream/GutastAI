@@ -172,4 +172,12 @@
     <loc>https://www.gutast.com/blog/claude-after-sales-wechat-guide</loc>
     <lastmod>2026-11-19</lastmod>
   </url>
+  <!-- Blog article: created 2026-11-19 (account longevity guide: risk-control
+       triangle (network / device / behavior), day-one setup, fingerprint
+       browser rules, seven behavior red lines, five habits and post-ban
+       handling; leads to /claude-ip and /claude-max). -->
+  <url>
+    <loc>https://www.gutast.com/blog/claude-account-longevity-guide</loc>
+    <lastmod>2026-11-19</lastmod>
+  </url>
 </urlset>

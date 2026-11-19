@@ -111,6 +111,7 @@ const GUIDE_GROUPS: { title: string; links: { href: string; label: string }[] }[
     title: 'Claude 账号安全',
     links: [
       { href: '/blog/claude-ban-risk-guide', label: '封号机制与防封指南' },
+      { href: '/blog/claude-account-longevity-guide', label: '成品号保号清单' },
       { href: '/blog/claude-new-account-ban-appeal', label: '新号被封申诉指南' },
       { href: '/blog/claude-account-safety-faq', label: '账号防封答疑手册' },
     ],
