@@ -11,7 +11,7 @@ import { QR_SRC } from './data';
 
 type Theme = 'dark' | 'light';
 
-export type PageId = 'home' | 'chatgpt-plus' | 'claude-code' | 'claude-max' | 'faq' | 'claude-ip';
+export type PageId = 'claude-cleanup' | 'home' | 'chatgpt-plus' | 'claude-code' | 'claude-max' | 'faq' | 'claude-ip';
 
 // Scoped styles: particle grid, flowing gradient text, ignite pulse, modal
 // entrance. All keyframes are prefixed with `xa-` to avoid collisions with
@@ -93,6 +93,7 @@ const NAV_LINKS: { href: string; label: string; pulse?: boolean; primary?: boole
 // a scannable directory instead of one long wrapping link row. Group titles
 // carry the "Claude" keyword, so per-link anchors can stay concise.
 const FOOTER_PRODUCT_LINKS = [
+  { href: '/claude-cleanup', label: 'Claude 本地清理开源工具' },
   { href: '/chatgpt-plus', label: 'ChatGPT Plus 充值' },
   { href: '/claude-code', label: 'Claude 会员代充' },
   { href: '/claude-max', label: 'MAX 成品号套餐' },
@@ -256,7 +257,8 @@ export default function AppShell({ children, currentPage }: AppShellProps) {
     return () => window.removeEventListener('keydown', onKey);
   }, [modalService]);
 
-  const openModal = (service: string) => setModalService(service);
+  const cleanupGuide = currentPage === "claude-cleanup";
+  const openModal = (service: string) => setModalService(cleanupGuide ? "KYC 认证咨询" : service);
   const closeModal = () => setModalService(null);
 
   // The outer div only carries the `dark` class: Tailwind's class-based dark
@@ -526,7 +528,7 @@ export default function AppShell({ children, currentPage }: AppShellProps) {
             }`}
           >
             <WechatIcon className="h-5 w-5" />
-            微信扫码 · 顾问秒回
+            {cleanupGuide ? "联系 KYC 客服" : "微信扫码 · 顾问秒回"}
           </button>
 
           {/* Mobile bottom bar */}
@@ -537,8 +539,8 @@ export default function AppShell({ children, currentPage }: AppShellProps) {
               className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-wechat to-wechat-dark py-3.5 text-sm font-extrabold text-white shadow-glow-wechat active:scale-95"
             >
               <WechatIcon className="h-5 w-5" />
-              微信扫码 · ¥135 起办理
-              <span className="rounded-md bg-black/20 px-2 py-0.5 font-mono text-[11px] font-medium opacity-90">无需密码 · 几分钟到账</span>
+              {cleanupGuide ? "联系 KYC 客服" : "微信扫码 · ¥135 起办理"}
+              <span className="rounded-md bg-black/20 px-2 py-0.5 font-mono text-[11px] font-medium opacity-90">{cleanupGuide ? "企业微信" : "无需密码 · 几分钟到账"}</span>
             </button>
           </div>
 
@@ -551,7 +553,7 @@ export default function AppShell({ children, currentPage }: AppShellProps) {
               }}
               role="dialog"
               aria-modal="true"
-              aria-label="扫码添加企业微信办理"
+              aria-label={cleanupGuide ? "联系 KYC 客服" : "扫码添加企业微信办理"}
             >
               <div className="xa-modal-card relative w-full max-w-sm rounded-3xl border-2 border-wechat/50 bg-hyper-lightCard p-6 text-center shadow-glow-wechat-lg dark:bg-hyper-darkCard">
                 <button
@@ -566,8 +568,8 @@ export default function AppShell({ children, currentPage }: AppShellProps) {
                 <div className="mb-1 font-mono text-[11px] font-bold uppercase tracking-wider text-wechat">
                   {modalService}
                 </div>
-                <h3 className="mb-1 text-xl font-black">扫码添加企业微信办理</h3>
-                <p className="mb-5 text-xs text-slate-400">办理全程不需要向客服提供账号密码 · 几分钟交付</p>
+                <h3 className="mb-1 text-xl font-black">{cleanupGuide ? "扫码咨询 KYC 身份认证" : "扫码添加企业微信办理"}</h3>
+                <p className="mb-5 text-xs text-slate-400">{cleanupGuide ? "认证失败，全额退还本次 KYC 服务费。证件请在平台官方认证页面提交。" : "办理全程不需要向客服提供账号密码 · 几分钟交付"}</p>
 
                 {/* Glowing QR container */}
                 <div className="mx-auto mb-5 flex h-48 w-48 items-center justify-center rounded-2xl border-2 border-wechat bg-white p-2.5 shadow-glow-wechat">
@@ -576,7 +578,7 @@ export default function AppShell({ children, currentPage }: AppShellProps) {
 
                 <div className="flex items-center justify-center gap-1.5 font-mono text-[11px] text-emerald-500">
                   <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
-                  <span>专席顾问已在线（平均响应 &lt; 30 秒）</span>
+                  <span>{cleanupGuide ? "Gutast AI · 企业微信" : "专席顾问已在线（平均响应 < 30 秒）"}</span>
                 </div>
               </div>
             </div>

@@ -45,7 +45,7 @@ function landingPageIndexes(routes: string[]): Plugin {
 // or empty snapshot now FAILS the build instead of silently shipping
 // template shells to crawlers.
 const prerenderSnapshots = new Map<string, string>();
-const prerenderRoutes = ['/', '/chatgpt-plus', '/claude-code', '/claude-max', '/faq', '/claude-ip'];
+const prerenderRoutes = ['/claude-cleanup', '/', '/chatgpt-plus', '/claude-code', '/claude-max', '/faq', '/claude-ip'];
 
 const routeToOutputPath = (route: string): string =>
   route === '/' ? 'index.html' : `${route.slice(1)}/index.html`;
@@ -112,6 +112,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         home: rootPath('./index.html'),
+        claudeCleanup: rootPath('./claude-cleanup/index.html'),
         chatgptPlus: rootPath('./chatgpt-plus/index.html'),
         claudeCode: rootPath('./claude-code/index.html'),
         claudeMax: rootPath('./claude-max/index.html'),
@@ -122,7 +123,7 @@ export default defineConfig({
   },
   plugins: [
     react(),
-    landingPageIndexes(['chatgpt-plus', 'claude-code', 'claude-max', 'faq', 'claude-ip']),
+    landingPageIndexes(['claude-cleanup', 'chatgpt-plus', 'claude-code', 'claude-max', 'faq', 'claude-ip']),
     // Build-time prerendering (SEO): snapshot the fully rendered React DOM of
     // every landing page so crawlers see real content without JS. The plugin's
     // catch-all serves `<route>/index.html` for extensionless routes, and each

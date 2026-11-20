@@ -9,6 +9,9 @@ dist/
 .idea/
 .DS_Store
 
+# Debug screenshots (local dev artifacts)
+.screenshots/
+
 # Nested standalone repos (GitHub backlink repo)
 claude-chatgpt-recharge-guide/
 taste-skill-upstream/
