@@ -17,7 +17,7 @@ export const POSTER_SRC = '/UI/video-poster.webp';
 // WebVTT captions: crawler-readable transcript of the demo narration.
 export const VTT_SRC = '/recharge-guide.vtt';
 // WeChat QR code shown in the contact modal.
-export const QR_SRC = '/UI/wechat-qr-code.webp?v=2';
+export const QR_SRC = '/UI/wechat-qr-code.webp?v=3';
 
 export interface Plan {
   label: string;      // Eyebrow tag above the plan name
