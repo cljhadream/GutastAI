@@ -37,3 +37,6 @@ __pycache__/
 
 # Internal reference only (scraped competitor TOC, never publish)
 doc/xueba-ai/references/kamacoder-topics.md
+
+# Chromium/prerender runtime log
+debug.log

@@ -124,7 +124,7 @@ export default function HomePage() {
               ChatGPT Plus / Codex 官方充值
             </h3>
             <div className="mb-4 mt-2 flex items-baseline gap-1">
-              <span className="font-mono text-3xl font-black text-hyper-orange">¥135</span>
+              <span className="font-mono text-3xl font-black text-hyper-orange">¥119</span>
               <span className="text-xs text-slate-400">/ 月 起 · 3 档套餐</span>
             </div>
             <ul className="mb-6 space-y-2 text-sm text-slate-600 dark:text-slate-300">
