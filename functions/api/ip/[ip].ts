@@ -2,7 +2,8 @@
  * Cloudflare Pages Function: GET /api/ip/:ip
  *
  * Enriches one public IP address (the visitor's Claude exit IP) with geo +
- * risk data from ipapi.is. The API key (IPAPI_KEY secret) never leaves the
+ * risk data from ipapi.is and recent abuse-report statistics from AbuseIPDB.
+ * The API keys (IPAPI_KEY / ABUSEIPDB_API_KEY secrets) never leave the
  * server side. Successful lookups are cached at the edge for 24 h; error
  * responses are never cached. No CORS headers (same-origin use only) and no
  * logging of queried IPs.
@@ -24,12 +25,16 @@ const SCORE_PENALTIES = {
   crawler: 10,
 } as const;
 
-const UPSTREAM_TIMEOUT_MS = 10000;
+const UPSTREAM_TIMEOUT_MS = 6000;
+// One immediate retry recovers most transient upstream blips (slow peer,
+// reset connection) while keeping the worst case (6s + 6s) inside the
+// browser-side fetch timeout (15 s).
+const UPSTREAM_RETRIES = 1;
 const EDGE_CACHE_TTL_SECONDS = 86400; // 24 h edge cache per IP
 const BROWSER_CACHE_TTL_SECONDS = 3600; // 1 h browser cache
 const CACHE_NAMESPACE = 'ip-lookup';
 // Bump when the response schema or scoring changes so stale entries are skipped.
-const CACHE_VERSION = 6;
+const CACHE_VERSION = 8;
 // Partial results (registration country missing, usually a transient RIPEstat
 // failure) are cached briefly at both layers so they are retried soon.
 const PARTIAL_TTL_SECONDS = 600;
@@ -37,13 +42,26 @@ const PARTIAL_TTL_SECONDS = 600;
 // RIPEstat): the "注册地" behind the page's 原生 IP check.
 const RIPESTAT_URL = 'https://stat.ripe.net/data/rir-stats-country/data.json';
 const RIPESTAT_TIMEOUT_MS = 8000;
+// AbuseIPDB check endpoint: crowd-sourced abuse reports behind the
+// "被标记过（历史上被平台风控过）" signal. 90 days matches the blog's horizon.
+const ABUSEIPDB_URL = 'https://api.abuseipdb.com/api/v2/check';
+const ABUSEIPDB_TIMEOUT_MS = 8000;
+const ABUSEIPDB_MAX_AGE_DAYS = 90;
+// Score penalties by abuseConfidenceScore tier (first matching tier wins).
+// 75+ is AbuseIPDB's recommended "take action" threshold; 25+ means the
+// reports are credible; 1+ is a soft nudge for any recent report.
+const ABUSE_PENALTIES: { min: number; penalty: number }[] = [
+  { min: 75, penalty: 30 },
+  { min: 25, penalty: 15 },
+  { min: 1, penalty: 5 },
+];
 
 // Typed locally: no @cloudflare/workers-types dependency. The function only
 // uses standard Web APIs covered by the DOM lib (fetch/Request/Response/URL/
 // caches) plus the env + params + waitUntil bindings Pages provides.
 interface FunctionContext {
   request: Request;
-  env: { IPAPI_KEY?: string };
+  env: { IPAPI_KEY?: string; ABUSEIPDB_API_KEY?: string };
   params: { ip: string | string[] };
   waitUntil(promise: Promise<unknown>): void;
 }
@@ -52,6 +70,14 @@ interface FunctionContext {
 // Response schema (R24)
 // ---------------------------------------------------------------------------
 type IpType = 'residential' | 'datacenter' | 'mobile' | 'other' | 'unknown';
+
+/** Crowd-sourced abuse reports (AbuseIPDB check endpoint, 90-day window). */
+interface AbuseInfo {
+  confidence: number; // abuseConfidenceScore 0-100
+  totalReports: number; // reports within the lookback window
+  distinctReporters: number; // distinct reporting users
+  lastReportedAt: string | null; // ISO-8601 timestamp
+}
 
 interface IpRisk {
   datacenter: boolean;
@@ -92,6 +118,10 @@ interface IpInfo {
   type: IpType;
   risk: IpRisk | null;
   score: number | null;
+  abuse: AbuseInfo | null; // null when keyless or the AbuseIPDB call failed
+  // True when ipapi.is was unavailable and only RIPEstat / AbuseIPDB data
+  // is present; the frontend shows a "partial data" notice for these.
+  degraded: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -259,10 +289,13 @@ const json = (body: unknown, status: number, cacheControl: string): Response =>
   });
 
 /**
- * Fetch and map the ipapi.is payload. Returns 'bogon' when upstream flags the
- * address as reserved, null on any upstream failure.
+ * Single ipapi.is attempt. Returns 'bogon' when upstream flags the address
+ * as reserved, null on any upstream failure.
  */
-async function lookupIp(ip: string, env: FunctionContext['env']): Promise<IpInfo | 'bogon' | null> {
+async function lookupIpAttempt(
+  ip: string,
+  env: FunctionContext['env'],
+): Promise<IpInfo | 'bogon' | null> {
   const url = new URL('https://api.ipapi.is/');
   url.searchParams.set('q', ip);
   if (env.IPAPI_KEY) url.searchParams.set('key', env.IPAPI_KEY);
@@ -311,6 +344,7 @@ async function lookupIp(ip: string, env: FunctionContext['env']): Promise<IpInfo
     asnDomain: keyed ? (asnObj?.domain ?? null) : null,
     asnCountry: keyed ? (asnObj?.country?.toUpperCase() ?? null) : null,
     registeredCountry: null, // filled from RIPEstat by the handler
+    abuse: null, // filled from AbuseIPDB by the handler
     company: keyed
       ? {
           name: companyObj?.name ?? null,
@@ -338,8 +372,59 @@ async function lookupIp(ip: string, env: FunctionContext['env']): Promise<IpInfo
         }
       : null,
     score: keyed ? computeScore(data) : null,
+    degraded: false,
   };
   return info;
+}
+
+/**
+ * ipapi.is lookup with one immediate retry: transient upstream blips (slow
+ * peer, connection reset) are the most common failure mode and a second
+ * attempt recovers most of them.
+ */
+async function lookupIp(ip: string, env: FunctionContext['env']): Promise<IpInfo | 'bogon' | null> {
+  const first = await lookupIpAttempt(ip, env);
+  if (first !== null) return first;
+  for (let i = 0; i < UPSTREAM_RETRIES; i++) {
+    const retry = await lookupIpAttempt(ip, env);
+    if (retry !== null) return retry;
+  }
+  return null;
+}
+
+/**
+ * Degraded result for a total ipapi.is outage: the RIPEstat registration
+ * country and AbuseIPDB reports (when available) are still shown, everything
+ * else renders as unknown on the page (same shapes as the keyless mode).
+ * Cached with the short partial TTL so the full lookup is retried soon.
+ */
+function buildPartialInfo(ip: string, registeredCountry: string | null, abuse: AbuseInfo | null): IpInfo {
+  return {
+    ip,
+    countryCode: null,
+    country: null,
+    region: null,
+    city: null,
+    timezone: null,
+    asn: null,
+    org: null,
+    asnDomain: null,
+    asnCountry: null,
+    registeredCountry,
+    company: null,
+    latitude: null,
+    longitude: null,
+    accuracy: null,
+    isMobile: false,
+    isSatellite: false,
+    isAnycast: false,
+    datacenterName: null,
+    type: 'unknown',
+    risk: null,
+    score: null,
+    abuse,
+    degraded: true,
+  };
 }
 
 /**
@@ -369,6 +454,58 @@ function parseAsnNumber(asn: string | null): number | null {
   if (!asn) return null;
   const match = /^AS(\d+)\b/.exec(asn);
   return match ? Number(match[1]) : null;
+}
+
+/**
+ * Crowd-sourced abuse reports (AbuseIPDB check endpoint, 90-day window).
+ * Returns null when keyless or on any upstream failure: the page then treats
+ * the abuse signal as unknown and the handler keeps the cache short so the
+ * query is retried soon (free tier: 1000 checks/day, edge cache absorbs the rest).
+ */
+async function lookupAbuse(ip: string, apiKey: string | undefined): Promise<AbuseInfo | null> {
+  if (!apiKey) return null;
+  const url = new URL(ABUSEIPDB_URL);
+  // searchParams URL-encodes the value, so IPv6 colons are safe.
+  url.searchParams.set('ipAddress', ip);
+  url.searchParams.set('maxAgeInDays', String(ABUSEIPDB_MAX_AGE_DAYS));
+  try {
+    const res = await fetch(url, {
+      headers: { Key: apiKey, Accept: 'application/json' },
+      signal: AbortSignal.timeout(ABUSEIPDB_TIMEOUT_MS),
+    });
+    if (!res.ok) return null; // 401 invalid key / 429 quota / transient 5xx
+    const data = (await res.json()) as {
+      data?: {
+        abuseConfidenceScore?: number;
+        totalReports?: number;
+        numDistinctUsers?: number;
+        lastReportedAt?: string;
+      };
+    };
+    const d = data?.data;
+    if (!d || typeof d.abuseConfidenceScore !== 'number') return null;
+    return {
+      confidence: d.abuseConfidenceScore,
+      totalReports: d.totalReports ?? 0,
+      distinctReporters: d.numDistinctUsers ?? 0,
+      lastReportedAt: d.lastReportedAt ?? null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Fold the AbuseIPDB confidence into the ipapi.is score (null-safe). */
+function applyAbusePenalty(score: number | null, abuse: AbuseInfo | null): number | null {
+  if (score === null || !abuse) return score;
+  let penalty = 0;
+  for (const tier of ABUSE_PENALTIES) {
+    if (abuse.confidence >= tier.min) {
+      penalty = tier.penalty;
+      break; // first matching tier wins
+    }
+  }
+  return Math.min(100, Math.max(0, score - penalty));
 }
 
 /** Map the keyed response flags to the R24 IP type. */
@@ -422,28 +559,48 @@ export async function onRequest(context: FunctionContext): Promise<Response> {
   const cacheKey = new URL(`/api/ip/${ip}?v=${CACHE_VERSION}`, request.url);
   const cached = await cache.match(cacheKey);
   if (cached) {
-    // Rebuild the response so the browser-facing TTL stays 1 h.
+    // Rebuild the response so the browser-facing TTL stays 1 h. A stored
+    // entry with missing optional data (RIPEstat / AbuseIPDB) keeps the
+    // short browser TTL so the refresh picks up the retried query.
     const body = await cached.text();
     const cachedInfo = JSON.parse(body) as IpInfo;
-    const browserTtl = cachedInfo.registeredCountry ? BROWSER_CACHE_TTL_SECONDS : PARTIAL_TTL_SECONDS;
+    const cachedPartial =
+      cachedInfo.degraded === true ||
+      cachedInfo.registeredCountry === null ||
+      (Boolean(env.ABUSEIPDB_API_KEY) && cachedInfo.abuse === null);
+    const browserTtl = cachedPartial ? PARTIAL_TTL_SECONDS : BROWSER_CACHE_TTL_SECONDS;
     return json(cachedInfo, 200, `public, max-age=${browserTtl}`);
   }
 
-  // Both upstreams in parallel; the registration country is optional.
-  const [info, registeredCountry] = await Promise.all([
+  // All upstreams in parallel; the registration country and abuse reports
+  // are optional and degrade gracefully.
+  const [info, registeredCountry, abuse] = await Promise.all([
     lookupIp(ip, env),
     lookupRegisteredCountry(ip),
+    lookupAbuse(ip, env.ABUSEIPDB_API_KEY),
   ]);
   if (info === 'bogon') {
     return json({ error: 'invalid_ip' }, 400, 'no-store');
   }
   if (!info) {
-    return json({ error: 'upstream_unavailable' }, 502, 'no-store');
+    // ipapi.is is unavailable (retries exhausted): degrade to the
+    // RIPEstat/AbuseIPDB-only partial instead of a hard 502 so the page
+    // still shows registration country and abuse reports; the remaining
+    // rows render as unknown. Short TTL keeps retrying the full lookup.
+    const partial = buildPartialInfo(ip, registeredCountry, abuse);
+    const cacheRes = json(partial, 200, `public, max-age=${PARTIAL_TTL_SECONDS}`);
+    waitUntil(cache.put(cacheKey, cacheRes.clone()));
+    return json(partial, 200, `public, max-age=${PARTIAL_TTL_SECONDS}`);
   }
   info.registeredCountry = registeredCountry;
+  info.abuse = abuse;
+  info.score = applyAbusePenalty(info.score, abuse);
 
-  // Store with the edge TTL; never block the response on the write.
-  const partial = registeredCountry === null;
+  // Store with the edge TTL; never block the response on the write. An
+  // AbuseIPDB failure with a key configured counts as partial so the abuse
+  // query is retried soon; keyless mode caches with the full TTL.
+  const abuseMissing = Boolean(env.ABUSEIPDB_API_KEY) && abuse === null;
+  const partial = registeredCountry === null || abuseMissing;
   const edgeTtl = partial ? PARTIAL_TTL_SECONDS : EDGE_CACHE_TTL_SECONDS;
   const browserTtl = partial ? PARTIAL_TTL_SECONDS : BROWSER_CACHE_TTL_SECONDS;
   const cacheRes = json(info, 200, `public, max-age=${edgeTtl}`);

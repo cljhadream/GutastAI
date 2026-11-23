@@ -7,16 +7,23 @@ import {
   COUNTRY_LANGUAGES,
   clearHistory,
   collectWebRtcIps,
+  compositeFingerprint,
   fetchClaudeStatus,
   fetchDomesticIp,
+  fetchIpv6Exit,
   fetchTrace,
   isAutomation,
+  isSoftwareRenderer,
+  loadFingerprintBaseline,
   loadHistory,
   lookupIp,
   maskIp,
+  osRendererMismatch,
+  readAudioFingerprint,
   readEnvironment,
   recordHistory,
   regionName,
+  saveFingerprintBaseline,
   timeTrace,
   type ClaudeStatus,
   type DomesticIp,
@@ -278,6 +285,14 @@ const FAQ_ITEMS: { q: string; a: string }[] = [
     a: 'ping0.cc 强在 IP 库规模与历史数据（ASN、BGP、注册地、共享人数估算），适合查 IP 归属；IPPure 提供单一的纯净度系数，本页已嵌入其官方卡片作参考。本页的差异是围绕 Claude 场景做浏览器侧检测：三条线路的出口对照、时区与语言一致性、WebRTC 泄露。三者不冲突，可以组合使用。',
   },
   {
+    q: '什么是 IPv6 泄露？',
+    a: '代理软件通常只接管 IPv4 流量。如果你的网络有独立的 IPv6 出口，浏览器可能用本地 IPv6 直接访问部分网站，绕过代理并暴露真实地址。本页会探测独立 IPv6 出口并与 Claude 出口对比：无 IPv6 路由或两者一致即安全，不一致建议开启代理的 TUN 模式或关闭系统 IPv6。',
+  },
+  {
+    q: '指纹稳定是什么意思？',
+    a: 'Canvas / WebGL 指纹由你的显卡和浏览器生成，同一设备重复检测应当完全一致。若与上次检测不同，可能是浏览器升级、换了设备，或开启了指纹随机化功能——后者会向网站暴露「你在刻意隐藏指纹」，反而更显眼。本页的基线只保存在你的浏览器里，不会上传。',
+  },
+  {
     q: '怎么查账号要不要 KYC？',
     a: '最快方式：登录 claude.ai 在「设置 → 个人资料」里复制组织 ID，粘贴到本页「KYC 状态自查」卡片，点按钮直接打开 kyc_status 接口，把返回 JSON 复制回来即可本地解析：not_required 表示无需实名，created 表示已创建身份验证任务，verified 表示实名已通过。解析在你的浏览器完成，不会发送任何数据。',
   },
@@ -287,7 +302,7 @@ const FAQ_ITEMS: { q: string; a: string }[] = [
 const PRINCIPLES: { title: string; body: string }[] = [
   {
     title: '检测结论怎么判定',
-    body: '出口地区、IP 类型、风险标记、原生 IP、分流一致、WebRTC、时区和语言 8 项核心检测全部通过，才会显示「全部通过：未发现已知风险」；机房 IP 按风险处理，任一项未完成都会显示检测不完整。延迟、ASN、指纹等信息只作参考，不计入结论。',
+    body: '出口地区、IP 类型、风险标记、原生 IP、分流一致、IPv6 出口、WebRTC、节点漂移、时区、语言、指纹稳定、系统一致、软件渲染、自动化痕迹 14 项核心检测全部通过，才会显示「全部通过：未发现已知风险」；机房 IP 按风险处理，任一项未完成都会显示检测不完整。延迟、ASN、Canvas 随机化、音频指纹等信息只作参考，不计入结论。',
   },
   {
     title: '出口 IP 是怎么测的',
@@ -295,7 +310,7 @@ const PRINCIPLES: { title: string; body: string }[] = [
   },
   {
     title: '风险评分是怎么算的',
-    body: '只有 Claude 出口 IP 会被发送到本站 /api/ip 接口，由接口查询第三方 IP 情报（ipapi.is）的机房、VPN、代理、Tor、滥用与爬虫标记并扣分，并通过 RIPEstat 查询该 IP 的 RIR 注册国家用于原生 IP 判定；查询结果在边缘缓存 24 小时，本站不做其他保存。',
+    body: '只有 Claude 出口 IP 会被发送到本站 /api/ip 接口，由接口查询第三方 IP 情报（ipapi.is）的机房、VPN、代理、Tor、滥用与爬虫标记并扣分，同时查询 AbuseIPDB 近 90 天的公众举报记录（举报置信度越高，扣分越多），并通过 RIPEstat 查询该 IP 的 RIR 注册国家用于原生 IP 判定；查询结果在边缘缓存 24 小时，本站不做其他保存。',
   },
   {
     title: '连接延迟是怎么测的',
@@ -306,8 +321,16 @@ const PRINCIPLES: { title: string; body: string }[] = [
     body: '向 Google 与 Cloudflare 的 STUN 服务器发起 ICE 探测，收集最多 5 秒内的公网候选地址。若出现与 Claude 出口不同的公网地址（尤其是真实国内 IP），说明 UDP 流量绕过了代理。',
   },
   {
+    title: 'IPv6 与节点漂移是怎么测的',
+    body: 'IPv6：向仅支持 IPv6 的回显服务（ipify、ident.me）发起请求——连不上说明本机没有 IPv6 出口、无从泄露；拿到了地址则与 Claude 出口对比，不一致说明存在独立 IPv6 线路，部分流量可能绕过代理。节点漂移：把本次出口与浏览器本地保存的上次检测记录对比，频繁跨地区跳换节点是风控信号之一，建议固定同一地区节点。',
+  },
+  {
+    title: '指纹与环境一致性是怎么测的',
+    body: 'Canvas / WebGL 指纹由显卡与浏览器渲染同一张图、同一段音频的微小差异生成，同一设备重复检测应当一致：把本次指纹与浏览器本地保存的上次基线对比，可发现指纹随机化插件或环境突变；连续画两次 Canvas 哈希不同说明开启了随机化。再用 UA 里的系统与 WebGL 渲染器交叉验证（如 Windows 却渲染出 Apple GPU 即为伪装痕迹），并检查 SwiftShader 软件渲染、chrome 全局对象缺失、插件数为 0 等自动化特征。以上全部在你的浏览器本地完成，不会发送到任何服务器。',
+  },
+  {
     title: '环境信息会外发吗',
-    body: '时区、语言、操作系统、浏览器、Cookie 状态与 Canvas / WebGL 指纹都只在你的浏览器本地读取，用于核对环境指纹与出口是否一致，不会发送到任何服务器。',
+    body: '时区、语言、操作系统、浏览器、Cookie 状态与 Canvas / WebGL / 音频指纹都只在你的浏览器本地读取，用于核对环境指纹与出口是否一致，不会发送到任何服务器。',
   },
   {
     title: 'KYC 状态是怎么查的',
@@ -602,6 +625,83 @@ function webrtcVerdict(
   };
 }
 
+// P0: interpret the IPv6-only echo result. null = no IPv6 route, which cannot
+// leak; a v6 exit identical to the Claude exit is proxied; anything else is an
+// independent v6 route that may bypass the proxy.
+function ipv6Verdict(v6: string | null, claudeIp: string | null): Verdict | null {
+  if (!claudeIp) return null;
+  if (v6 === null) return { text: '无 IPv6 出口，不存在 IPv6 泄露', tone: 'good' };
+  if (v6 === claudeIp) return { text: 'IPv6 出口与 Claude 出口一致', tone: 'good' };
+  return { text: '存在独立 IPv6 出口，IPv6 流量可能绕过代理', tone: 'warn' };
+}
+
+// P0: cross-session fingerprint stability against the localStorage baseline.
+type FingerprintOutcome = 'match' | 'changed' | 'first';
+function fingerprintVerdict(outcome: FingerprintOutcome): Verdict {
+  switch (outcome) {
+    case 'match':
+      return { text: '与上次检测指纹一致', tone: 'good' };
+    case 'changed':
+      return { text: '与上次检测指纹不同（环境变化或被随机化）', tone: 'warn' };
+    case 'first':
+      return { text: '首次检测，已记录指纹基线', tone: 'good' };
+  }
+}
+
+// P0: node-region drift against the previous stored history entry. Frequent
+// region switching is a known risk signal. Same IP = no drift at all; a
+// changed IP within the same region is fine; a region change warns.
+function driftVerdict(
+  prev: HistoryEntry | null,
+  ip: string | null,
+  loc: string | null,
+): Verdict | null {
+  if (!ip || !loc) return null;
+  if (!prev) return { text: '首次检测，暂无历史对比', tone: 'good' };
+  if (prev.ip === ip) return { text: '节点与上次检测一致', tone: 'good' };
+  if (!prev.cc) return { text: '节点 IP 已变化，且上次未记录地区', tone: 'warn' };
+  if (prev.cc === loc) {
+    return { text: `节点已变更，但地区与上次一致（${regionName(loc) ?? loc}）`, tone: 'good' };
+  }
+  return {
+    text: `节点地区漂移：上次 ${regionName(prev.cc) ?? prev.cc} → 本次 ${regionName(loc) ?? loc}`,
+    tone: 'warn',
+  };
+}
+
+// P0: UA-reported OS vs GPU renderer cross-check (spoofed UA detection).
+function consistencyVerdict(env: EnvironmentInfo): Verdict | null {
+  if (!env.webglRenderer) return null;
+  const mismatch = osRendererMismatch(env.os, env.webglRenderer);
+  return mismatch
+    ? { text: mismatch, tone: 'bad' }
+    : { text: '系统与渲染器匹配', tone: 'good' };
+}
+
+// P0: software rendering (SwiftShader / llvmpipe) — VM / headless signal.
+function softwareVerdict(env: EnvironmentInfo): Verdict | null {
+  const software = isSoftwareRenderer(env.webglRenderer);
+  if (software === null) return null;
+  return software
+    ? { text: '软件渲染（无 GPU 硬件加速）', tone: 'warn' }
+    : { text: '硬件渲染（GPU 正常）', tone: 'good' };
+}
+
+// P0: residual automation signals (navigator.webdriver is excluded — the page
+// already skips everything when it is true, so reaching here implies false).
+function automationVerdict(env: EnvironmentInfo): Verdict {
+  const reasons: string[] = [];
+  if (env.chromeGlobalPresent === false) {
+    reasons.push('Chromium 浏览器缺少 chrome 全局对象（无头浏览器特征）');
+  }
+  if (env.pluginsCount === 0) {
+    reasons.push('桌面浏览器未枚举到任何插件（自动化环境特征）');
+  }
+  return reasons.length === 0
+    ? { text: '未检测到自动化痕迹', tone: 'good' }
+    : { text: `疑似自动化环境：${reasons.join('；')}`, tone: 'warn' };
+}
+
 // ---------------------------------------------------------------------------
 // Core checks behind the summary verdict ("全部通过：未发现已知风险")
 // ---------------------------------------------------------------------------
@@ -802,7 +902,7 @@ function Details({ children }: { children: ReactNode }) {
   );
 }
 
-/** Headline verdict over the eight core checks, with a fix tip for every non-green item. */
+/** Headline verdict over the fourteen core checks, with a fix tip for every non-green item. */
 function CheckSummary({
   checks,
   checkedAt,
@@ -1511,6 +1611,14 @@ export default function ClaudeRiskCheckPage() {
   const [apiTiming, setApiTiming] = useState<CheckState<number>>({ phase: 'pending', data: null });
   const [status, setStatus] = useState<CheckState<ClaudeStatus>>({ phase: 'pending', data: null });
   const [webrtc, setWebrtc] = useState<CheckState<string[]>>({ phase: 'pending', data: null });
+  // P0: independent IPv6 exit probe (null = no IPv6 route, which cannot leak).
+  const [ipv6, setIpv6] = useState<CheckState<string>>({ phase: 'pending', data: null });
+  // P0: audio fingerprint — informational only, rendered in the env details.
+  const [audioFp, setAudioFp] = useState<CheckState<string>>({ phase: 'pending', data: null });
+  // P0: cross-session fingerprint stability ('first' | 'match' | 'changed').
+  const [fpOutcome, setFpOutcome] = useState<FingerprintOutcome | null>(null);
+  // Previous history entry (before this run records) for the drift check.
+  const [driftPrev, setDriftPrev] = useState<HistoryEntry | null>(null);
   // Environment and history are local-only reads; skipped under automation so
   // the prerendered snapshot never carries build-machine data (R3).
   const [env, setEnv] = useState<EnvironmentInfo | null>(null);
@@ -1539,10 +1647,26 @@ export default function ClaudeRiskCheckPage() {
     setApiTiming(pending);
     setStatus(pending);
     setWebrtc(pending);
-    setEnv(readEnvironment());
-    setHistory(loadHistory());
+    setIpv6(pending);
+    setAudioFp(pending);
+    setFpOutcome(null);
+    // Snapshot the stored history BEFORE this run records into it, so the
+    // drift check compares against the previous visit (not this one).
+    const prevHistory = loadHistory();
+    setDriftPrev(prevHistory[0] ?? null);
+    const nextEnv = readEnvironment();
+    setEnv(nextEnv);
+    setHistory(prevHistory);
     setCheckedAt(new Date());
     setCardFailed(false);
+
+    // P0: cross-session fingerprint stability. Compare the composite against
+    // the localStorage baseline, then refresh it for the next visit
+    // (localStorage only, never sent anywhere — same privacy model as R21).
+    const fp = compositeFingerprint(nextEnv);
+    const baseline = loadFingerprintBaseline();
+    setFpOutcome(baseline === null ? 'first' : baseline === fp ? 'match' : 'changed');
+    saveFingerprintBaseline(fp);
 
     // Independent checks start in parallel (NFR-1); each fails on its own (R9).
     fetchTrace(CLAUDE_HOST).then(
@@ -1595,6 +1719,19 @@ export default function ClaudeRiskCheckPage() {
     collectWebRtcIps().then(
       (ips) => live() && setWebrtc({ phase: 'ok', data: ips }),
       () => live() && setWebrtc({ phase: 'failed', data: null }),
+    );
+
+    // P0: IPv6-only echo endpoints. The fetch helper resolves null (never
+    // rejects) when there is no IPv6 route, and null cannot leak.
+    fetchIpv6Exit().then(
+      (v6) => live() && setIpv6({ phase: 'ok', data: v6 }),
+      () => live() && setIpv6({ phase: 'ok', data: null }),
+    );
+
+    // P0: audio fingerprint (informational only). Null = unsupported / blocked.
+    readAudioFingerprint().then(
+      (fp) => live() && setAudioFp({ phase: 'ok', data: fp }),
+      () => live() && setAudioFp({ phase: 'ok', data: null }),
     );
   }, []);
 
@@ -1651,10 +1788,20 @@ export default function ClaudeRiskCheckPage() {
   const wbVerdict =
     webrtc.phase === 'ok' ? webrtcVerdict(webrtc.data, claudeIp, domesticIp) : null;
 
+  // P0 verdicts for the six additional core checks.
+  const ipv6Ver = claudeTrace.phase === 'ok' ? ipv6Verdict(ipv6.data, claudeIp) : null;
+  const driftV = claudeTrace.phase === 'ok' ? driftVerdict(driftPrev, claudeIp, claudeLoc) : null;
+  const fpVer = fpOutcome ? fingerprintVerdict(fpOutcome) : null;
+  const consV = env ? consistencyVerdict(env) : null;
+  const softV = env ? softwareVerdict(env) : null;
+  const autoV = env ? automationVerdict(env) : null;
+
   const risk = ipInfo?.risk ?? null;
 
-  // The eight core checks behind the summary verdict. Informational rows
-  // (ASN domain, company, coordinates, fingerprints, latency) never count.
+  // The fourteen core checks behind the summary verdict (network group first,
+  // then the local-environment group). Informational rows (ASN domain,
+  // company, coordinates, canvas randomization, audio fingerprint, latency)
+  // never count.
   const exitPending =
     claudeTrace.phase === 'pending' || (claudeTrace.phase === 'ok' && ipInfoPhase === 'pending');
   const exitLangs = claudeLoc ? COUNTRY_LANGUAGES[claudeLoc] : undefined;
@@ -1675,10 +1822,22 @@ export default function ClaudeRiskCheckPage() {
       '把 claude.ai 与 anthropic.com 放进同一条代理规则',
     ),
     coreCheck(
+      'IPv6 出口',
+      ipv6.phase === 'pending' || claudeTrace.phase === 'pending',
+      ipv6Ver,
+      '在代理中开启 TUN 模式接管 IPv6 流量，或在系统设置里关闭 IPv6',
+    ),
+    coreCheck(
       'WebRTC',
       webrtc.phase === 'pending' || claudeTrace.phase === 'pending' || domestic.phase === 'pending',
       wbVerdict,
       '在浏览器中禁用 WebRTC，或改用 TUN 模式让 UDP 流量也走代理',
+    ),
+    coreCheck(
+      '节点漂移',
+      claudeTrace.phase === 'pending',
+      driftV,
+      '固定使用同一地区节点登录，减少跨地区跳换',
     ),
     coreCheck(
       '时区',
@@ -1691,6 +1850,30 @@ export default function ClaudeRiskCheckPage() {
       !env || claudeTrace.phase === 'pending',
       langVerdict,
       `把浏览器首选语言改成出口所在地常用语言${exitLangs ? `（${exitLangs.join(' / ')}）` : ''}`,
+    ),
+    coreCheck(
+      '指纹稳定',
+      false, // computed synchronously at env read; no async pending phase
+      fpVer,
+      '固定用同一浏览器登录 Claude，避免开启指纹随机化功能或频繁换设备',
+    ),
+    coreCheck(
+      '系统一致',
+      !env,
+      consV,
+      '不要用插件伪装 User-Agent，保持浏览器与真实系统信息一致',
+    ),
+    coreCheck(
+      '软件渲染',
+      !env,
+      softV,
+      '虚拟机与云电脑多为软件渲染，建议换真实设备登录 Claude',
+    ),
+    coreCheck(
+      '自动化痕迹',
+      !env,
+      autoV,
+      '关闭无头浏览器与自动化脚本，用正常浏览器访问 Claude',
     ),
   ];
 
@@ -1708,7 +1891,8 @@ export default function ClaudeRiskCheckPage() {
         </h1>
         <p className="mx-auto mb-6 max-w-2xl text-base leading-relaxed text-slate-600 dark:text-slate-300 md:text-lg">
           免费检测 Claude 出口 IP 质量：风控值与纯净度评分、原生 IP 判定、机房还是家庭宽带、VPN /
-          代理 / Tor 风险与 WebRTC 泄露，还支持自查账号 KYC 实名状态，无需登录。
+          代理 / Tor 风险、WebRTC 与 IPv6 泄露、环境指纹一致性，还支持自查账号 KYC
+          实名状态，无需登录。
         </p>
 
         {/* R22: hide-IP toggle, default off, not persisted */}
@@ -1923,6 +2107,12 @@ export default function ClaudeRiskCheckPage() {
             </p>
           )}
 
+          {ipInfo?.degraded && (
+            <p className="mb-4 rounded-xl bg-amber-500/10 px-4 py-3 text-sm text-amber-700 dark:text-amber-300">
+              IP 情报源暂时不可用，以下部分信息缺失，稍后重新检测即可恢复完整结果。
+            </p>
+          )}
+
           <div>
             <Row label="支持地区">
               {regionSupported === null ? (
@@ -2052,6 +2242,22 @@ export default function ClaudeRiskCheckPage() {
                 <Pending />
               ) : ipInfo?.datacenterName ? (
                 ipInfo.datacenterName
+              ) : (
+                '—'
+              )}
+            </Row>
+            <Row label="滥用举报（90 天）">
+              {claudeTrace.phase === 'pending' ? (
+                <Pending />
+              ) : ipInfo?.abuse ? (
+                (() => {
+                  // Clean IP (zero reports in the window) vs report details.
+                  if (ipInfo.abuse.totalReports === 0) return '无举报记录';
+                  // Compact one-liner: "置信 100% · 12 次举报 · 最近 2026-10-01".
+                  const parts: string[] = [`置信 ${ipInfo.abuse.confidence}%`, `${ipInfo.abuse.totalReports} 次举报`];
+                  if (ipInfo.abuse.lastReportedAt) parts.push(`最近 ${ipInfo.abuse.lastReportedAt.slice(0, 10)}`);
+                  return parts.join(' · ');
+                })()
               ) : (
                 '—'
               )}
@@ -2294,6 +2500,18 @@ export default function ClaudeRiskCheckPage() {
             系统代理模式通常只代理 TCP 流量；若 STUN 探测到国内 IP，说明 Claude 网页之外的
             UDP 请求绕过了代理，可能暴露真实地址。
           </p>
+          {/* P0: independent IPv6 exit — the other classic proxy-bypass vector,
+              shown alongside WebRTC because both are leak-type checks. */}
+          <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-hyper-lightBorder/60 pt-3 dark:border-hyper-darkBorder/60">
+            <span className="text-sm font-bold text-slate-900 dark:text-white">IPv6 出口</span>
+            {ipv6.phase === 'pending' ? (
+              <Pending />
+            ) : (
+              <span className="font-mono text-xs break-all text-slate-500 dark:text-slate-400">
+                {ipv6.data ? (hideIp ? maskIp(ipv6.data) : ipv6.data) : '无 IPv6 路由'}
+              </span>
+            )}
+          </div>
         </section>
 
         {/* ================= Environment (R18, R19, R20) ================= */}
@@ -2355,6 +2573,34 @@ export default function ClaudeRiskCheckPage() {
               </EnvRow>
               <EnvRow label="WebGL 渲染器">
                 {env ? (env.webglRenderer ?? '不支持') : <Pending />}
+              </EnvRow>
+              <EnvRow label="Canvas 随机化">
+                {env ? (
+                  env.canvasRandomized === null
+                    ? '无法检测'
+                    : env.canvasRandomized
+                      ? '已开启（指纹每次都不同）'
+                      : '未开启'
+                ) : (
+                  <Pending />
+                )}
+              </EnvRow>
+              <EnvRow label="浏览器插件数">
+                {env ? (env.pluginsCount === null ? '移动端 UA（不检测）' : `${env.pluginsCount} 个`) : <Pending />}
+              </EnvRow>
+              <EnvRow label="window.chrome">
+                {env
+                  ? env.chromeGlobalPresent === null
+                    ? '非 Chromium（不检测）'
+                    : env.chromeGlobalPresent
+                      ? '存在'
+                      : '缺失'
+                  : (
+                    <Pending />
+                  )}
+              </EnvRow>
+              <EnvRow label="音频指纹">
+                {audioFp.phase === 'pending' ? <Pending /> : (audioFp.data ?? '不支持')}
               </EnvRow>
               <EnvRow label="Canvas 指纹">
                 {env ? (env.canvasFingerprint ?? '不支持') : <Pending />}

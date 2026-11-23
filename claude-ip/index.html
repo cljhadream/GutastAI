@@ -17,11 +17,11 @@
          price/promise stacking (Google truncates around 70 CJK chars). -->
     <meta
       name="description"
-      content="免费 Claude IP 检测：风控值与纯净度、原生 IP、住宅或机房 IP、VPN/代理/Tor、分流与 WebRTC 泄露，8 项全部通过即未发现已知风险。"
+      content="免费 Claude IP 检测：风控值与纯净度、原生 IP、住宅或机房 IP、VPN/代理/Tor、分流、WebRTC 与 IPv6 泄露、环境指纹一致性，14 项全部通过即未发现已知风险。"
     />
     <meta
       name="keywords"
-      content="Claude IP检测, Claude AI IP检测, Claude IP查询, Claude 出口IP, IP风控值查询, IP纯净度检测, 原生IP查询, 住宅IP查询, 家庭宽带IP, 机房IP, IP类型查询, IP归属地查询, Claude 分流检测, WebRTC泄露检测, VPN代理Tor检测, Claude 封号检测, Claude 支持地区"
+      content="Claude IP检测, Claude AI IP检测, Claude IP查询, Claude 出口IP, IP风控值查询, IP纯净度检测, 原生IP查询, 住宅IP查询, 家庭宽带IP, 机房IP, IP类型查询, IP归属地查询, Claude 分流检测, WebRTC泄露检测, IPv6泄露检测, 环境指纹检测, Canvas指纹, VPN代理Tor检测, Claude 封号检测, Claude 支持地区"
     />
     <link rel="canonical" href="https://www.gutast.com/claude-ip" />
 
@@ -29,7 +29,7 @@
     <meta property="og:title" content="Claude IP 检测 - IP纯净度/风控值/原生IP/住宅IP 查询｜Gutast AI" />
     <meta
       property="og:description"
-      content="免费 Claude IP 检测：风控值与纯净度、原生 IP、住宅或机房 IP、VPN/代理/Tor、分流与 WebRTC 泄露，8 项全部通过即未发现已知风险。"
+      content="免费 Claude IP 检测：风控值与纯净度、原生 IP、住宅或机房 IP、VPN/代理/Tor、分流、WebRTC 与 IPv6 泄露、环境指纹一致性，14 项全部通过即未发现已知风险。"
     />
     <meta property="og:url" content="https://www.gutast.com/claude-ip" />
     <meta property="og:type" content="website" />
@@ -49,7 +49,7 @@
     <meta name="twitter:title" content="Claude IP 检测 - IP纯净度/风控值/原生IP/住宅IP 查询｜Gutast AI" />
     <meta
       name="twitter:description"
-      content="免费 Claude IP 检测：风控值与纯净度、原生 IP、住宅或机房 IP、VPN/代理/Tor、分流与 WebRTC 泄露，8 项全部通过即未发现已知风险。"
+      content="免费 Claude IP 检测：风控值与纯净度、原生 IP、住宅或机房 IP、VPN/代理/Tor、分流、WebRTC 与 IPv6 泄露、环境指纹一致性，14 项全部通过即未发现已知风险。"
     />
     <meta name="twitter:image" content="https://www.gutast.com/UI/og-cover.png" />
     <meta name="twitter:image:alt" content="Gutast AI Claude IP 风险检测工具" />
@@ -97,9 +97,14 @@
               "住宅（家庭宽带）/ 机房 IP 识别",
               "VPN / 代理 / Tor 检测",
               "WebRTC 泄露检测",
+              "IPv6 泄露检测",
               "Claude 支持地区核对",
               "分流一致性检测",
-              "时区与语言环境检测"
+              "节点漂移预警",
+              "时区与语言环境检测",
+              "Canvas / WebGL 指纹稳定性检测",
+              "系统与渲染器一致性自检",
+              "软件渲染与自动化痕迹识别"
             ],
             "publisher": { "@id": "https://www.gutast.com/#organization" }
           },
@@ -211,6 +216,22 @@
                 "acceptedAnswer": {
                   "@type": "Answer",
                   "text": "ping0.cc 强在 IP 库规模与历史数据（ASN、BGP、注册地、共享人数估算），适合查 IP 归属；IPPure 提供单一的纯净度系数，本页已嵌入其官方卡片作参考。本页的差异是围绕 Claude 场景做浏览器侧检测：三条线路的出口对照、时区与语言一致性、WebRTC 泄露。三者不冲突，可以组合使用。"
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "什么是 IPv6 泄露？",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "代理软件通常只接管 IPv4 流量。如果你的网络有独立的 IPv6 出口，浏览器可能用本地 IPv6 直接访问部分网站，绕过代理并暴露真实地址。本页会探测独立 IPv6 出口并与 Claude 出口对比：无 IPv6 路由或两者一致即安全，不一致建议开启代理的 TUN 模式或关闭系统 IPv6。"
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "指纹稳定是什么意思？",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Canvas / WebGL 指纹由你的显卡和浏览器生成，同一设备重复检测应当完全一致。若与上次检测不同，可能是浏览器升级、换了设备，或开启了指纹随机化功能——后者会向网站暴露「你在刻意隐藏指纹」，反而更显眼。本页的基线只保存在你的浏览器里，不会上传。"
                 }
               },
               {

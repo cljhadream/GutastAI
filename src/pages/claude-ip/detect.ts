@@ -57,6 +57,15 @@ export interface IpInfo {
     crawler: boolean;
   } | null;
   score: number | null;
+  /** Crowd-sourced abuse reports (AbuseIPDB, 90-day window); null = unknown. */
+  abuse: {
+    confidence: number;
+    totalReports: number;
+    distinctReporters: number;
+    lastReportedAt: string | null;
+  } | null;
+  /** True when the primary intel source was down and only partial data is present. */
+  degraded: boolean;
 }
 
 export interface HistoryEntry {
@@ -71,10 +80,18 @@ export interface EnvironmentInfo {
   languages: readonly string[];
   os: string;
   browser: string;
+  /** True when the UA looks like a mobile OS (plugins check is skipped there). */
+  mobile: boolean;
   webglRenderer: string | null;
   cookiesEnabled: boolean;
   canvasFingerprint: string | null;
   webglFingerprint: string | null;
+  /** True when two independent canvas draws hash differently (noise injection). */
+  canvasRandomized: boolean | null;
+  /** navigator.plugins length; null on mobile UA (mobile browsers have none). */
+  pluginsCount: number | null;
+  /** window.chrome presence; only meaningful (non-null) for Chromium UAs. */
+  chromeGlobalPresent: boolean | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -162,6 +179,38 @@ export async function timeTrace(
   // Drain the body so timing includes the full transfer.
   await res.text();
   return Math.round(performance.now() - start);
+}
+
+// ---------------------------------------------------------------------------
+// IPv6-only exit (P0: IPv6 leak)
+// ---------------------------------------------------------------------------
+
+// IPv6-only echo endpoints: over a v4-only network the connection itself
+// fails, which is exactly the "no IPv6 route" signal. Two endpoints so a
+// single outage is not misread as "no IPv6".
+const IPV6_ECHO_URLS = ['https://api6.ipify.org/?format=text', 'https://v6.ident.me/'];
+
+/**
+ * Resolve the IPv6 exit IP through v6-only echo services. Returns null when
+ * the network has no IPv6 route (both endpoints unreachable); never rejects,
+ * so callers treat null as "no leak possible".
+ */
+export async function fetchIpv6Exit(): Promise<string | null> {
+  for (const url of IPV6_ECHO_URLS) {
+    try {
+      const res = await fetch(url, {
+        cache: 'no-store',
+        signal: AbortSignal.timeout(TRACE_TIMEOUT_MS),
+      });
+      if (!res.ok) continue;
+      const text = (await res.text()).trim();
+      // A literal must contain ':' (v6 shape) and be globally routable.
+      if (text.includes(':') && isPublicIp(text)) return text;
+    } catch {
+      // Try the next endpoint; both failing means no IPv6 route.
+    }
+  }
+  return null;
 }
 
 // ---------------------------------------------------------------------------
@@ -448,16 +497,28 @@ export const COUNTRY_LANGUAGES: Record<string, readonly string[]> = {
 
 /** Local browser environment: time zone, languages, OS/browser UA, WebGL renderer, local fingerprints. */
 export function readEnvironment(): EnvironmentInfo {
+  const ua = navigator.userAgent;
+  const mobile = /Android|iPhone|iPad|iPod/.test(ua);
+  // Chromium forks expose window.chrome; its absence on a Chromium UA is a
+  // classic headless signature. Firefox/Safari get null (check skipped).
+  const chromiumUa = /Chrome\/|Chromium\/|Edg\/|OPR\//.test(ua);
+  const chromeGlobalPresent = chromiumUa
+    ? typeof (window as unknown as { chrome?: unknown }).chrome !== 'undefined'
+    : null;
   return {
     timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || '未知',
     offsetMinutes: -new Date().getTimezoneOffset(),
     languages: navigator.languages ?? [navigator.language],
-    os: parseOs(navigator.userAgent),
-    browser: parseBrowser(navigator.userAgent),
+    os: parseOs(ua),
+    browser: parseBrowser(ua),
+    mobile,
     webglRenderer: readWebglRenderer(),
     cookiesEnabled: navigator.cookieEnabled,
     canvasFingerprint: readCanvasFingerprint(),
     webglFingerprint: readWebglFingerprint(),
+    canvasRandomized: readCanvasRandomization(),
+    pluginsCount: mobile ? null : (navigator.plugins?.length ?? null),
+    chromeGlobalPresent,
   };
 }
 
@@ -513,20 +574,40 @@ function fnv1aHex(input: string): string {
  */
 function readCanvasFingerprint(): string | null {
   try {
-    const canvas = document.createElement('canvas');
-    canvas.width = 240;
-    canvas.height = 60;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return null;
-    ctx.textBaseline = 'alphabetic';
-    ctx.fillStyle = '#f60';
-    ctx.fillRect(0, 0, 120, 30);
-    ctx.font = "16px 'Arial'";
-    ctx.fillStyle = '#069';
-    ctx.fillText('Gutast Claude IP check \u{1F600}', 2, 18);
-    ctx.fillStyle = 'rgba(102, 204, 0, 0.7)';
-    ctx.fillText('Gutast Claude IP check \u{1F600}', 4, 22);
-    return fnv1aHex(canvas.toDataURL());
+    return drawCanvasFingerprint(document.createElement('canvas'));
+  } catch {
+    return null;
+  }
+}
+
+/** Draw the probe image onto a canvas and hash its pixel output. */
+function drawCanvasFingerprint(canvas: HTMLCanvasElement): string | null {
+  canvas.width = 240;
+  canvas.height = 60;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = '#f60';
+  ctx.fillRect(0, 0, 120, 30);
+  ctx.font = "16px 'Arial'";
+  ctx.fillStyle = '#069';
+  ctx.fillText('Gutast Claude IP check \u{1F600}', 2, 18);
+  ctx.fillStyle = 'rgba(102, 204, 0, 0.7)';
+  ctx.fillText('Gutast Claude IP check \u{1F600}', 4, 22);
+  return fnv1aHex(canvas.toDataURL());
+}
+
+/**
+ * Canvas randomization (P0): hash two independent canvases. Noise-injecting
+ * fingerprint blockers (CanvasBlocker, some anti-detect browsers) make each
+ * read differ, so different hashes prove randomization is on.
+ */
+function readCanvasRandomization(): boolean | null {
+  try {
+    const first = drawCanvasFingerprint(document.createElement('canvas'));
+    const second = drawCanvasFingerprint(document.createElement('canvas'));
+    if (first === null || second === null) return null;
+    return first !== second;
   } catch {
     return null;
   }
@@ -580,6 +661,71 @@ function readWebglFingerprint(): string | null {
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     return fnv1aHex(canvas.toDataURL());
+  } catch {
+    return null;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Renderer classification + audio fingerprint (P0)
+// ---------------------------------------------------------------------------
+
+// Software renderers: headless Chrome ships SwiftShader, Linux VMs llvmpipe.
+const SOFTWARE_RENDERER_RE = /swiftshader|llvmpipe|softpipe|software renderer|basic render/i;
+
+/** True when the WebGL renderer string indicates software rendering; null = unknown. */
+export function isSoftwareRenderer(renderer: string | null): boolean | null {
+  if (!renderer) return null;
+  return SOFTWARE_RENDERER_RE.test(renderer);
+}
+
+/**
+ * Cross-check the UA-reported OS against the GPU renderer string. Only the
+ * unambiguous contradictions are flagged: Windows UA + Apple GPU, or
+ * macOS/iOS UA + Direct3D (Windows-only ANGLE backend). Returns the reason
+ * string on mismatch, null when consistent.
+ */
+export function osRendererMismatch(os: string, renderer: string): string | null {
+  if (/Windows/.test(os) && /apple/i.test(renderer)) {
+    return 'Windows 系统却渲染出 Apple GPU（UA 与硬件不符）';
+  }
+  if (/(macOS|iOS)/.test(os) && /direct3d|d3d1[0-3]/i.test(renderer)) {
+    return 'macOS / iOS 系统却使用 Direct3D 渲染（UA 与硬件不符）';
+  }
+  return null;
+}
+
+/**
+ * Audio fingerprint (P0): render a fixed oscillator + compressor graph with
+ * OfflineAudioContext — the output samples vary slightly with the audio
+ * stack. Works without a user gesture; never sent anywhere.
+ */
+export async function readAudioFingerprint(): Promise<string | null> {
+  try {
+    const Ctx =
+      window.OfflineAudioContext ??
+      (window as unknown as { webkitOfflineAudioContext?: typeof OfflineAudioContext })
+        .webkitOfflineAudioContext;
+    if (!Ctx) return null;
+    const ctx = new Ctx(1, 44100, 44100);
+    const oscillator = ctx.createOscillator();
+    oscillator.type = 'triangle';
+    oscillator.frequency.value = 10000;
+    const compressor = ctx.createDynamicsCompressor();
+    // Classic fingerprinting curve: exaggerates stack-specific variance.
+    compressor.threshold.value = -50;
+    compressor.knee.value = 40;
+    compressor.ratio.value = 12;
+    compressor.attack.value = 0;
+    compressor.release.value = 0.25;
+    oscillator.connect(compressor);
+    compressor.connect(ctx.destination);
+    oscillator.start(0);
+    const buffer = await ctx.startRendering();
+    const data = buffer.getChannelData(0);
+    let sum = 0;
+    for (let i = 4500; i < 5000; i++) sum += Math.abs(data[i]);
+    return fnv1aHex(sum.toString());
   } catch {
     return null;
   }
@@ -645,4 +791,33 @@ export function clearHistory(): HistoryEntry[] {
     // Ignore storage errors.
   }
   return [];
+}
+
+// ---------------------------------------------------------------------------
+// Fingerprint baseline (P0: cross-session stability) — localStorage only
+// ---------------------------------------------------------------------------
+
+const FP_BASELINE_KEY = 'gutast-claude-ip-fp-baseline';
+
+/** Composite of the local Canvas + WebGL fingerprints used for the baseline. */
+export function compositeFingerprint(env: EnvironmentInfo): string {
+  return `${env.canvasFingerprint ?? '-'}|${env.webglFingerprint ?? '-'}`;
+}
+
+/** Last saved fingerprint composite; null on first visit or storage disabled. */
+export function loadFingerprintBaseline(): string | null {
+  try {
+    return window.localStorage.getItem(FP_BASELINE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/** Persist the fingerprint composite (best-effort, local only). */
+export function saveFingerprintBaseline(fp: string): void {
+  try {
+    window.localStorage.setItem(FP_BASELINE_KEY, fp);
+  } catch {
+    // Storage full / disabled: baseline is best-effort.
+  }
 }
