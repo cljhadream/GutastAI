@@ -781,11 +781,49 @@ function flagEmoji(cc: string | null | undefined): string {
   );
 }
 
+/**
+ * Small country flag rendered as a real image from flagcdn (free, no key).
+ * Windows fonts do not draw flag emoji — they degrade to two letters — so
+ * the image keeps the page consistent across platforms; if the image cannot
+ * load (blocked, offline) it falls back to the emoji text.
+ */
+function Flag({ cc, large }: { cc: string | null | undefined; large?: boolean }) {
+  const [failedFor, setFailedFor] = useState<string | null>(null);
+  const code = cc && /^[A-Za-z]{2}$/.test(cc) ? cc.toLowerCase() : null;
+  if (!code) return null;
+  if (failedFor === code) {
+    // Graceful fallback: emoji glyph (or letters on Windows).
+    return (
+      <span
+        aria-hidden="true"
+        className={`mr-1.5 inline-block ${large ? 'align-[-2px] text-base' : ''}`}
+      >
+        {flagEmoji(code)}
+      </span>
+    );
+  }
+  return (
+    <img
+      src={`https://flagcdn.com/w40/${code}.png`}
+      srcSet={`https://flagcdn.com/w80/${code}.png 2x`}
+      alt=""
+      aria-hidden="true"
+      loading="lazy"
+      decoding="async"
+      draggable={false}
+      onError={() => setFailedFor(code)}
+      className={`mr-1.5 inline-block rounded-[2px] object-cover ring-1 ring-black/10 align-[-2px] dark:ring-white/15 ${
+        large ? 'h-4 w-[21px]' : 'h-3 w-4'
+      }`}
+    />
+  );
+}
+
 // The domestic echo services only return a Chinese-language location text
 // (the exit IP itself is never sent to our API — privacy promise), so the
 // flag is derived from that text and shown only when it clearly means China.
-function domesticFlag(location: string | null | undefined): string {
-  return location && location.includes('中国') ? flagEmoji('CN') : '';
+function domesticFlagCc(location: string | null | undefined): string | null {
+  return location && location.includes('中国') ? 'CN' : null;
 }
 
 /** Environment card row: bold label left, mono value right. */
@@ -816,7 +854,7 @@ function ExitCard({
   note,
   hideIp,
   highlight,
-  flag,
+  flagCc,
 }: {
   title: string;
   hint: string;
@@ -825,7 +863,7 @@ function ExitCard({
   note: string | null;
   hideIp: boolean;
   highlight?: boolean;
-  flag?: string;
+  flagCc?: string | null;
 }) {
   return (
     <div
@@ -837,7 +875,7 @@ function ExitCard({
     >
       <div className="mb-1 text-xs font-bold uppercase tracking-wider text-slate-400">{title}</div>
       <div className="font-mono text-lg font-black break-all text-slate-900 dark:text-white">
-        {phase === 'ok' && flag && <span className="mr-1.5">{flag}</span>}
+        {phase === 'ok' && flagCc && <Flag cc={flagCc} large />}
         {phase === 'ok' && ip && !hideIp && ipVersion(ip) && (
           <span className="mr-1.5 rounded bg-slate-200/80 px-1.5 py-0.5 align-middle font-sans text-[10px] font-bold text-slate-500 dark:bg-white/10 dark:text-slate-400">
             {ipVersion(ip)}
@@ -2065,7 +2103,7 @@ export default function ClaudeRiskCheckPage() {
               ip={domestic.data?.ip ?? null}
               note={domestic.data?.location ?? null}
               hideIp={hideIp}
-              flag={domesticFlag(domestic.data?.location)}
+              flagCc={domesticFlagCc(domestic.data?.location)}
             />
             <ExitCard
               title="Cloudflare 默认出口"
@@ -2074,7 +2112,7 @@ export default function ClaudeRiskCheckPage() {
               ip={cfIp}
               note={cfTrace.data?.loc ? (regionName(cfTrace.data.loc) ?? cfTrace.data.loc) : null}
               hideIp={hideIp}
-              flag={flagEmoji(cfTrace.data?.loc)}
+              flagCc={cfTrace.data?.loc ?? null}
             />
             <ExitCard
               title="Claude 出口"
@@ -2084,7 +2122,7 @@ export default function ClaudeRiskCheckPage() {
               note={claudeLoc ? (regionName(claudeLoc) ?? claudeLoc) : null}
               hideIp={hideIp}
               highlight
-              flag={flagEmoji(claudeLoc)}
+              flagCc={claudeLoc}
             />
           </div>
           {routeNote && (
@@ -2128,7 +2166,7 @@ export default function ClaudeRiskCheckPage() {
                 <Pending />
               ) : ipInfo && (ipInfo.countryCode || ipInfo.region || ipInfo.city) ? (
                 <span>
-                  {flagEmoji(ipInfo.countryCode)}{' '}
+                  <Flag cc={ipInfo.countryCode} />
                   {[ipInfo.country, ipInfo.region, ipInfo.city].filter(Boolean).join(' · ') || '—'}
                 </span>
               ) : (
@@ -2181,7 +2219,10 @@ export default function ClaudeRiskCheckPage() {
               {claudeTrace.phase === 'pending' ? (
                 <Pending />
               ) : ipInfo?.asnCountry ? (
-                regionName(ipInfo.asnCountry) ?? ipInfo.asnCountry
+                <span>
+                  <Flag cc={ipInfo.asnCountry} />
+                  {regionName(ipInfo.asnCountry) ?? ipInfo.asnCountry}
+                </span>
               ) : (
                 '—'
               )}
@@ -2639,7 +2680,8 @@ export default function ClaudeRiskCheckPage() {
                     {hideIp ? maskIp(entry.ip) : entry.ip}
                     {entry.cc ? (
                       <span className="ml-2 font-sans text-xs text-slate-400">
-                        {flagEmoji(entry.cc)} {regionName(entry.cc) ?? entry.cc}
+                        <Flag cc={entry.cc} />
+                        {regionName(entry.cc) ?? entry.cc}
                       </span>
                     ) : null}
                   </span>
