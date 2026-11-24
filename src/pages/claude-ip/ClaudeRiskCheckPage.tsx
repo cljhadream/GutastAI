@@ -322,7 +322,7 @@ const PRINCIPLES: { title: string; body: string }[] = [
   },
   {
     title: 'IPv6 与节点漂移是怎么测的',
-    body: 'IPv6：向仅支持 IPv6 的回显服务（ipify、ident.me）发起请求——连不上说明本机没有 IPv6 出口、无从泄露；拿到了地址则与 Claude 出口对比，不一致说明存在独立 IPv6 线路，部分流量可能绕过代理。节点漂移：把本次出口与浏览器本地保存的上次检测记录对比，频繁跨地区跳换节点是风控信号之一，建议固定同一地区节点。',
+    body: 'IPv6：向仅支持 IPv6 的回显服务（ipify、ident.me）发起请求——连不上说明本机没有 IPv6 出口、无从泄露；拿到了地址则与 Claude 出口对比，不一致说明存在独立 IPv6 线路，部分流量可能绕过代理。节点漂移：把本次出口与浏览器本地保存的检测历史（最多 6 条、同一 IP 24 小时内去重）对比——跨地区跳换会提示，近几次检测出现 3 个以上不同出口 IP 也会扣分（IP 频繁轮换是风控信号之一）。历史只保存在你的浏览器本地，点击 Claude 出口卡片下方的「查看检测历史」可查看完整记录。',
   },
   {
     title: '指纹与环境一致性是怎么测的',
@@ -648,16 +648,33 @@ function fingerprintVerdict(outcome: FingerprintOutcome): Verdict {
   }
 }
 
-// P0: node-region drift against the previous stored history entry. Frequent
-// region switching is a known risk signal. Same IP = no drift at all; a
-// changed IP within the same region is fine; a region change warns.
+// P0: node drift against the stored history. Two signals, strongest first:
+// 1) IP churn — many distinct exit IPs across recent checks (same-IP entries
+//    within 24 h are deduped by recordHistory, so each entry is a real
+//    checkpoint). >= 4 distinct IPs fails, 3 warns; that covers the
+//    "exit IP keeps rotating" case even when every region is supported.
+// 2) Region drift — the exit moved to a different country since the last
+//    check. Same IP = no drift; a changed IP within the same region is fine.
 function driftVerdict(
   prev: HistoryEntry | null,
+  history: HistoryEntry[],
   ip: string | null,
   loc: string | null,
 ): Verdict | null {
   if (!ip || !loc) return null;
   if (!prev) return { text: '首次检测，暂无历史对比', tone: 'good' };
+
+  const distinctIps = new Set([ip, ...history.map((h) => h.ip)]);
+  if (distinctIps.size >= 4) {
+    return {
+      text: `近期出口 IP 频繁变化：近 ${history.length + 1} 次检测出现 ${distinctIps.size} 个不同 IP`,
+      tone: 'bad',
+    };
+  }
+  if (distinctIps.size >= 3) {
+    return { text: `近期出口 IP 变化较多：已出现 ${distinctIps.size} 个不同 IP`, tone: 'warn' };
+  }
+
   if (prev.ip === ip) return { text: '节点与上次检测一致', tone: 'good' };
   if (!prev.cc) return { text: '节点 IP 已变化，且上次未记录地区', tone: 'warn' };
   if (prev.cc === loc) {
@@ -855,6 +872,7 @@ function ExitCard({
   hideIp,
   highlight,
   flagCc,
+  footer,
 }: {
   title: string;
   hint: string;
@@ -864,6 +882,8 @@ function ExitCard({
   hideIp: boolean;
   highlight?: boolean;
   flagCc?: string | null;
+  /** Optional content rendered under the note (e.g. history entry point). */
+  footer?: ReactNode;
 }) {
   return (
     <div
@@ -886,6 +906,7 @@ function ExitCard({
       <div className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
         {phase === 'ok' ? (note ?? '') : hint}
       </div>
+      {footer}
     </div>
   );
 }
@@ -1628,6 +1649,109 @@ function KycSelfCheckModal({ onClose }: { onClose: () => void }) {
   );
 }
 
+/**
+ * Detection-history overlay (opened from the Claude exit card): the same
+ * localStorage-only data the old inline section showed (R21), now behind a
+ * modal so the page body stays focused on the checks themselves.
+ */
+function HistoryModal({
+  history,
+  hideIp,
+  onClose,
+  onClear,
+}: {
+  history: HistoryEntry[];
+  hideIp: boolean;
+  onClose: () => void;
+  onClear: () => void;
+}) {
+  // Escape closes; page scroll is locked while open (same UX as KYC modal).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [onClose]);
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="检测历史"
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/60 p-4 backdrop-blur-sm sm:p-8"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="my-auto w-full max-w-2xl rounded-2xl border border-hyper-lightBorder bg-hyper-lightBg p-5 shadow-2xl dark:border-hyper-darkBorder dark:bg-hyper-darkBg sm:p-6"
+      >
+        <div className="mb-4 flex items-center justify-between gap-4">
+          <h2 className="flex items-center gap-2.5 text-lg font-black tracking-tight">
+            <span className="h-4 w-1 rounded-full bg-slate-400" />
+            检测历史
+          </h2>
+          <div className="flex shrink-0 items-center gap-2">
+            {history.length > 0 && (
+              <button
+                type="button"
+                onClick={onClear}
+                className="rounded-xl border border-hyper-lightBorder px-3.5 py-1.5 text-xs font-bold text-slate-500 transition hover:border-red-400/60 hover:text-red-500 dark:border-hyper-darkBorder dark:text-slate-400"
+              >
+                清除
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="关闭检测历史弹层"
+              className="rounded-lg border border-hyper-lightBorder px-2.5 py-1 text-sm font-bold text-slate-500 transition hover:border-red-400/60 hover:text-red-500 dark:border-hyper-darkBorder dark:text-slate-400"
+            >
+              关闭 ✕
+            </button>
+          </div>
+        </div>
+        {history.length === 0 ? (
+          <p className="text-sm text-slate-400">
+            暂无记录。历史只保存在你的浏览器里，不会发送到任何服务器。
+          </p>
+        ) : (
+          <ul className="divide-y divide-hyper-lightBorder/60 dark:divide-hyper-darkBorder/60">
+            {history.map((entry) => (
+              <li
+                key={entry.t}
+                className="flex flex-wrap items-center justify-between gap-x-4 py-2.5 text-sm"
+              >
+                <span className="font-mono font-semibold">
+                  {hideIp ? maskIp(entry.ip) : entry.ip}
+                  {entry.cc ? (
+                    <span className="ml-2 font-sans text-xs text-slate-400">
+                      <Flag cc={entry.cc} />
+                      {regionName(entry.cc) ?? entry.cc}
+                    </span>
+                  ) : null}
+                </span>
+                <span className="font-mono text-xs text-slate-400">
+                  {new Date(entry.t).toLocaleString('zh-CN', { hour12: false })}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="mt-4 text-xs leading-relaxed text-slate-400 dark:text-slate-500">
+          历史只保存在你的浏览器本地，不会发送到任何服务器。出口 IP 频繁轮换或跨地区跳换是风控信号之一，
+          建议 Claude 固定使用同一节点登录。
+        </p>
+      </div>
+    </div>
+  );
+}
+
 // ---------------------------------------------------------------------------
 // Page
 // ---------------------------------------------------------------------------
@@ -1655,8 +1779,9 @@ export default function ClaudeRiskCheckPage() {
   const [audioFp, setAudioFp] = useState<CheckState<string>>({ phase: 'pending', data: null });
   // P0: cross-session fingerprint stability ('first' | 'match' | 'changed').
   const [fpOutcome, setFpOutcome] = useState<FingerprintOutcome | null>(null);
-  // Previous history entry (before this run records) for the drift check.
-  const [driftPrev, setDriftPrev] = useState<HistoryEntry | null>(null);
+  // History snapshot taken BEFORE this run records, for the drift / churn
+  // check (driftPrev = driftHistory[0]).
+  const [driftHistory, setDriftHistory] = useState<HistoryEntry[]>([]);
   // Environment and history are local-only reads; skipped under automation so
   // the prerendered snapshot never carries build-machine data (R3).
   const [env, setEnv] = useState<EnvironmentInfo | null>(null);
@@ -1666,6 +1791,9 @@ export default function ClaudeRiskCheckPage() {
   // KYC self-check modal (opened from the hero entry): an in-place overlay
   // instead of an anchor jump, so the user never scrolls past the checks.
   const [kycModalOpen, setKycModalOpen] = useState(false);
+  // Detection-history modal (opened from the Claude exit card): same overlay
+  // pattern as the KYC modal; data is the localStorage-only history (R21).
+  const [historyModalOpen, setHistoryModalOpen] = useState(false);
   // Bumped on every (re-)run; results from an older run are dropped so a
   // re-check never mixes data from two runs.
   const runRef = useRef(0);
@@ -1691,7 +1819,7 @@ export default function ClaudeRiskCheckPage() {
     // Snapshot the stored history BEFORE this run records into it, so the
     // drift check compares against the previous visit (not this one).
     const prevHistory = loadHistory();
-    setDriftPrev(prevHistory[0] ?? null);
+    setDriftHistory(prevHistory);
     const nextEnv = readEnvironment();
     setEnv(nextEnv);
     setHistory(prevHistory);
@@ -1828,7 +1956,10 @@ export default function ClaudeRiskCheckPage() {
 
   // P0 verdicts for the six additional core checks.
   const ipv6Ver = claudeTrace.phase === 'ok' ? ipv6Verdict(ipv6.data, claudeIp) : null;
-  const driftV = claudeTrace.phase === 'ok' ? driftVerdict(driftPrev, claudeIp, claudeLoc) : null;
+  const driftV =
+    claudeTrace.phase === 'ok'
+      ? driftVerdict(driftHistory[0] ?? null, driftHistory, claudeIp, claudeLoc)
+      : null;
   const fpVer = fpOutcome ? fingerprintVerdict(fpOutcome) : null;
   const consV = env ? consistencyVerdict(env) : null;
   const softV = env ? softwareVerdict(env) : null;
@@ -1875,7 +2006,7 @@ export default function ClaudeRiskCheckPage() {
       '节点漂移',
       claudeTrace.phase === 'pending',
       driftV,
-      '固定使用同一地区节点登录，减少跨地区跳换',
+      '固定使用同一节点登录，避免出口 IP 频繁轮换或跨地区跳换',
     ),
     coreCheck(
       '时区',
@@ -1966,9 +2097,31 @@ export default function ClaudeRiskCheckPage() {
           </span>
         </button>
 
+        {/* Cross-sell line under the KYC entry: registering a fresh account
+            pairs well with the cleanup guide; opens in a new tab. */}
+        <p className="mx-auto mt-2 max-w-2xl px-1 text-xs text-slate-500 dark:text-slate-400">
+          注册新号？{' '}
+          <a
+            href="/claude-cleanup/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-bold text-hyper-orange transition hover:underline"
+          >
+            清除旧号混迹会更稳 ↗
+          </a>
+        </p>
+
         {/* The in-place modal: overlay keeps the page (and the checks above)
             exactly where the user left them when closed. */}
         {kycModalOpen && <KycSelfCheckModal onClose={() => setKycModalOpen(false)} />}
+        {historyModalOpen && (
+          <HistoryModal
+            history={history}
+            hideIp={hideIp}
+            onClose={() => setHistoryModalOpen(false)}
+            onClear={() => setHistory(clearHistory())}
+          />
+        )}
       </section>
 
       <div className="mx-auto max-w-4xl space-y-6 px-6 pb-16">
@@ -2123,6 +2276,15 @@ export default function ClaudeRiskCheckPage() {
               hideIp={hideIp}
               highlight
               flagCc={claudeLoc}
+              footer={
+                <button
+                  type="button"
+                  onClick={() => setHistoryModalOpen(true)}
+                  className="mt-2.5 text-xs font-bold text-slate-500 transition hover:text-hyper-orange dark:text-slate-400"
+                >
+                  查看检测历史{history.length > 0 ? `（${history.length} 条）` : ''} →
+                </button>
+              }
             />
           </div>
           {routeNote && (
@@ -2651,47 +2813,6 @@ export default function ClaudeRiskCheckPage() {
               </EnvRow>
             </div>
           </Details>
-        </section>
-
-        {/* ================= History (R21) ================= */}
-        <section className={CARD_CLS}>
-          <div className="mb-4 flex items-center justify-between gap-4">
-            <h2 className="flex items-center gap-2.5 text-lg font-black tracking-tight">
-              <span className="h-4 w-1 rounded-full bg-slate-400" />
-              检测历史
-            </h2>
-            {history.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setHistory(clearHistory())}
-                className="rounded-xl border border-hyper-lightBorder px-3.5 py-1.5 text-xs font-bold text-slate-500 transition hover:border-red-400/60 hover:text-red-500 dark:border-hyper-darkBorder dark:text-slate-400"
-              >
-                清除
-              </button>
-            )}
-          </div>
-          {history.length === 0 ? (
-            <p className="text-sm text-slate-400">暂无记录。历史只保存在你的浏览器里，不会发送到任何服务器。</p>
-          ) : (
-            <ul className="divide-y divide-hyper-lightBorder/60 dark:divide-hyper-darkBorder/60">
-              {history.map((entry) => (
-                <li key={entry.t} className="flex flex-wrap items-center justify-between gap-x-4 py-2.5 text-sm">
-                  <span className="font-mono font-semibold">
-                    {hideIp ? maskIp(entry.ip) : entry.ip}
-                    {entry.cc ? (
-                      <span className="ml-2 font-sans text-xs text-slate-400">
-                        <Flag cc={entry.cc} />
-                        {regionName(entry.cc) ?? entry.cc}
-                      </span>
-                    ) : null}
-                  </span>
-                  <span className="font-mono text-xs text-slate-400">
-                    {new Date(entry.t).toLocaleString('zh-CN', { hour12: false })}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
         </section>
 
         {/* ===== How it works (static, prerendered; collapsed by default — text-heavy) ===== */}
