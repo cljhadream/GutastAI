@@ -205,9 +205,19 @@ const TONE_CLS: Record<Tone, string> = {
   muted: 'bg-slate-500/10 text-slate-500 dark:text-slate-400',
 };
 
-function Badge({ tone, children }: { tone: Tone; children: ReactNode }) {
+function Badge({
+  tone,
+  children,
+  className,
+}: {
+  tone: Tone;
+  children: ReactNode;
+  className?: string;
+}) {
   return (
-    <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-bold ${TONE_CLS[tone]}`}>
+    <span
+      className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-bold ${TONE_CLS[tone]} ${className ?? ''}`}
+    >
       {children}
     </span>
   );
@@ -221,15 +231,80 @@ function Failed() {
   return <span className="font-sans text-slate-400">获取失败</span>;
 }
 
-/** Label / value row used inside the result cards. */
-function Row({ label, children }: { label: string; children: ReactNode }) {
+/**
+ * Accessible ⓘ tooltip: hover / focus / tap reveals the hint in a floating
+ * panel anchored above the icon. Keeps rows copy-free (high info density)
+ * while the "how to fix" advice stays one click away.
+ */
+function InfoTip({ tip }: { tip: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <span className="relative inline-flex items-center">
+      <button
+        type="button"
+        aria-label={tip}
+        onClick={() => setOpen((v) => !v)}
+        onMouseEnter={() => setOpen(true)}
+        onMouseLeave={() => setOpen(false)}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setOpen(false)}
+        className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-slate-400/70 text-[10px] font-black leading-none text-slate-400 transition hover:border-hyper-orange hover:text-hyper-orange dark:border-slate-500/70 dark:text-slate-500 dark:hover:text-hyper-orange"
+      >
+        ⓘ
+      </button>
+      {open && (
+        <span
+          role="tooltip"
+          className="absolute bottom-full right-0 z-30 mb-1.5 w-56 rounded-lg bg-slate-900 px-3 py-2 text-left text-xs font-normal leading-relaxed text-white shadow-xl dark:bg-slate-700"
+        >
+          {tip}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** Label / value row used inside the result cards. Optional ⓘ carries the advice. */
+function Row({
+  label,
+  tip,
+  children,
+}: {
+  label: string;
+  tip?: string;
+  children: ReactNode;
+}) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-hyper-lightBorder/60 py-2.5 text-sm last:border-b-0 dark:border-hyper-darkBorder/60">
-      <span className="shrink-0 text-slate-500 dark:text-slate-400">{label}</span>
+      <span className="flex shrink-0 items-center gap-1.5 text-slate-500 dark:text-slate-400">
+        {label}
+        {tip && <InfoTip tip={tip} />}
+      </span>
       <span className="text-right font-mono font-semibold text-slate-900 dark:text-slate-100">
         {children}
       </span>
     </div>
+  );
+}
+
+/** Dashboard card with the compact competitor-style uppercase header. */
+function DashCard({
+  title,
+  accent,
+  children,
+}: {
+  title: string;
+  accent?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="flex flex-col rounded-2xl border border-hyper-lightBorder bg-hyper-lightCard p-5 shadow-sm dark:border-hyper-darkBorder dark:bg-hyper-darkCard">
+      <h2 className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+        {accent && <span className={`h-3 w-1 rounded-full ${accent}`} aria-hidden="true" />}
+        {title}
+      </h2>
+      {children}
+    </section>
   );
 }
 
@@ -862,55 +937,6 @@ function ipVersion(ip: string): 'IPv4' | 'IPv6' | null {
   return /^(\d{1,3}\.){3}\d{1,3}$/.test(ip) ? 'IPv4' : null;
 }
 
-/** Exit-IP card: title, masked-or-full IP, country / location note. */
-function ExitCard({
-  title,
-  hint,
-  phase,
-  ip,
-  note,
-  hideIp,
-  highlight,
-  flagCc,
-  footer,
-}: {
-  title: string;
-  hint: string;
-  phase: 'pending' | 'ok' | 'failed';
-  ip: string | null;
-  note: string | null;
-  hideIp: boolean;
-  highlight?: boolean;
-  flagCc?: string | null;
-  /** Optional content rendered under the note (e.g. history entry point). */
-  footer?: ReactNode;
-}) {
-  return (
-    <div
-      className={`rounded-2xl border p-5 shadow-sm ${
-        highlight
-          ? 'border-hyper-orange/50 bg-hyper-lightCard dark:bg-hyper-darkCard'
-          : 'border-hyper-lightBorder bg-hyper-lightCard dark:border-hyper-darkBorder dark:bg-hyper-darkCard'
-      }`}
-    >
-      <div className="mb-1 text-xs font-bold uppercase tracking-wider text-slate-400">{title}</div>
-      <div className="font-mono text-lg font-black break-all text-slate-900 dark:text-white">
-        {phase === 'ok' && flagCc && <Flag cc={flagCc} large />}
-        {phase === 'ok' && ip && !hideIp && ipVersion(ip) && (
-          <span className="mr-1.5 rounded bg-slate-200/80 px-1.5 py-0.5 align-middle font-sans text-[10px] font-bold text-slate-500 dark:bg-white/10 dark:text-slate-400">
-            {ipVersion(ip)}
-          </span>
-        )}
-        {phase === 'pending' ? <Pending /> : phase === 'failed' ? <Failed /> : hideIp ? maskIp(ip ?? '') : (ip ?? '—')}
-      </div>
-      <div className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
-        {phase === 'ok' ? (note ?? '') : hint}
-      </div>
-      {footer}
-    </div>
-  );
-}
-
 /** Timing cell for the connectivity card (R14). */
 function TimingCell({ state }: { state: CheckState<number> }) {
   if (state.phase === 'pending') return <Pending />;
@@ -935,15 +961,42 @@ const STATUS_STYLE: Record<CheckStatus, { glyph: string; label: string; icon: st
   pending: { glyph: '…', label: '检测中', icon: 'bg-slate-300 dark:bg-slate-600', text: 'text-slate-400', bar: 'bg-slate-200 dark:bg-slate-700' },
 };
 
-function StatusIcon({ status }: { status: CheckStatus }) {
+function StatusIcon({ status, small }: { status: CheckStatus; small?: boolean }) {
   const style = STATUS_STYLE[status];
   return (
     <span
       role="img"
       aria-label={style.label}
-      className={`mt-0.5 inline-flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-black text-white ${style.icon}`}
+      className={`inline-flex shrink-0 items-center justify-center rounded-full font-black text-white ${style.icon} ${
+        small ? 'h-4 w-4 text-[10px]' : 'mt-0.5 h-5 w-5 text-[11px]'
+      }`}
     >
       {style.glyph}
+    </span>
+  );
+}
+
+// Short badge word per verdict tone — long verdict texts stay in the tooltip
+// and the card's small print, keeping grid rows single-line (dense layout).
+const TONE_SHORT: Record<Tone, string> = {
+  good: '正常',
+  warn: '注意',
+  bad: '风险',
+  muted: '未知',
+};
+
+/**
+ * Compact status badge for the core-check grid: icon-coloured short word
+ * instead of the full verdict sentence. The full result is one hover / tap
+ * away via the row's InfoTip.
+ */
+function CheckBadge({ status }: { status: CheckStatus }) {
+  const tone: Tone =
+    status === 'pass' ? 'good' : status === 'warn' ? 'warn' : status === 'fail' ? 'bad' : 'muted';
+  const word = status === 'pending' ? '检测中' : status === 'unknown' ? '未知' : STATUS_STYLE[status].label;
+  return (
+    <span className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-bold ${TONE_CLS[tone]}`}>
+      {word}
     </span>
   );
 }
@@ -961,17 +1014,17 @@ function Details({ children }: { children: ReactNode }) {
   );
 }
 
-/** Headline verdict over the fourteen core checks, with a fix tip for every non-green item. */
-function CheckSummary({
+/** Full-width card over the fourteen core checks: headline verdict, colour
+ *  bar, and a dense two-column grid where every row is icon + name + badge,
+ *  with the full result and the fix advice tucked into the row's InfoTip. */
+function CoreChecksCard({
   checks,
   checkedAt,
   onRecheck,
-  children,
 }: {
   checks: CoreCheck[];
   checkedAt: Date | null;
   onRecheck: () => void;
-  children: ReactNode; // trust score, shown above the verdict
 }) {
   const count = (status: CheckStatus) => checks.filter((check) => check.status === status).length;
   const pass = count('pass');
@@ -1001,11 +1054,9 @@ function CheckSummary({
 
   return (
     <section className={CARD_CLS} aria-live="polite">
-      {children}
-
-      <div className="mt-5 flex flex-wrap items-start justify-between gap-4 border-t border-hyper-lightBorder/60 pt-5 dark:border-hyper-darkBorder/60">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h2 className={`text-xl font-black tracking-tight md:text-2xl ${headline.cls}`}>{headline.text}</h2>
+          <h2 className={`text-lg font-black tracking-tight md:text-xl ${headline.cls}`}>{headline.text}</h2>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
             {checks.length} 项核心检测：{pass} 项通过 · {warn} 项注意 · {fail} 项风险
             {unknown > 0 && ` · ${unknown} 项未完成`}
@@ -1027,21 +1078,17 @@ function CheckSummary({
         ))}
       </div>
 
-      <ul className="mt-3 divide-y divide-hyper-lightBorder/60 dark:divide-hyper-darkBorder/60">
+      <ul className="mt-2 grid gap-x-10 sm:grid-cols-2">
         {rows.map((check) => (
-          <li key={check.label} className="grid grid-cols-[1.25rem_5rem_minmax(0,1fr)] gap-3 py-3 text-sm">
-            <StatusIcon status={check.status} />
-            <span className="text-slate-500 dark:text-slate-400">{check.label}</span>
-            <div>
-              <span className={check.status === 'pass' ? 'text-slate-900 dark:text-slate-100' : STATUS_STYLE[check.status].text}>
-                {check.status === 'warn' || check.status === 'fail' || check.status === 'unknown'
-                  ? `${STATUS_STYLE[check.status].label} · ${check.result}`
-                  : check.result}
-              </span>
-              {check.fix && (
-                <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">怎么变绿：{check.fix}</p>
-              )}
-            </div>
+          <li key={check.label} className="flex items-center gap-2 py-1.5 text-sm">
+            <StatusIcon status={check.status} small />
+            <span className="shrink-0 text-slate-500 dark:text-slate-400">{check.label}</span>
+            <span className="ml-auto flex min-w-0 items-center gap-1.5">
+              <CheckBadge status={check.status} />
+              <InfoTip
+                tip={check.fix ? `${check.result}。怎么变绿：${check.fix}` : check.result}
+              />
+            </span>
           </li>
         ))}
       </ul>
@@ -1953,6 +2000,8 @@ export default function ClaudeRiskCheckPage() {
   const langVerdict = env && claudeLoc ? languageVerdict(env.languages, claudeLoc) : null;
   const wbVerdict =
     webrtc.phase === 'ok' ? webrtcVerdict(webrtc.data, claudeIp, domesticIp) : null;
+  // Shared between the connectivity card's row and the core-check grid.
+  const routeV = routeVerdict(claudeIp, apiIp);
 
   // P0 verdicts for the six additional core checks.
   const ipv6Ver = claudeTrace.phase === 'ok' ? ipv6Verdict(ipv6.data, claudeIp) : null;
@@ -1987,7 +2036,7 @@ export default function ClaudeRiskCheckPage() {
     coreCheck(
       '分流一致',
       claudeTrace.phase === 'pending' || apiTrace.phase === 'pending',
-      routeVerdict(claudeIp, apiIp),
+      routeV,
       '把 claude.ai 与 anthropic.com 放进同一条代理规则',
     ),
     coreCheck(
@@ -2125,202 +2174,178 @@ export default function ClaudeRiskCheckPage() {
       </section>
 
       <div className="mx-auto max-w-4xl space-y-6 px-6 pb-16">
-        {/* ================= Summary verdict over the core checks ================= */}
-        <CheckSummary checks={checks} checkedAt={checkedAt} onRecheck={runChecks}>
-          {regionSupported === false && (
-            <p className="mb-4 rounded-xl bg-red-500/10 px-4 py-3 text-sm font-bold text-red-600 dark:text-red-400">
-              当前出口不在 Claude 支持地区
-              {claudeLoc ? `（${regionName(claudeLoc) ?? claudeLoc}）` : ''}，评分已按最高风险处理。
-            </p>
-          )}
+        {/* ================= Dashboard grid (rows 1-2): six cards, one glance ================= */}
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {/* -- Card 1: trust score -- */}
+          <DashCard title="Claude AI 信任评分" accent="bg-hyper-orange">
+            {regionSupported === false && (
+              <p className="mb-3 rounded-xl bg-red-500/10 px-3 py-2 text-xs font-bold text-red-600 dark:text-red-400">
+                当前出口不在 Claude 支持地区
+                {claudeLoc ? `（${regionName(claudeLoc) ?? claudeLoc}）` : ''}，评分已按最高风险处理。
+              </p>
+            )}
 
-          {/* IP trust score: big number + tier + estimate note */}
-          <div className="text-xs font-bold uppercase tracking-wider text-slate-400">IP 信任评分</div>
-          <div className="mb-1 flex items-baseline gap-3">
-            {claudeTrace.phase === 'pending' ? (
-              <span className="text-2xl font-black">
-                <Pending />
-              </span>
-            ) : claudeTrace.phase === 'failed' ? (
-              <span className="text-2xl font-black text-slate-400">无法检测</span>
-            ) : ipInfoPhase === 'pending' ? (
-              <span className="text-2xl font-black">
-                <Pending />
-              </span>
-            ) : score === null ? (
-              <span className="text-2xl font-black text-slate-400">暂无数据</span>
-            ) : (
-              <>
-                <span
-                  className={`text-6xl font-black ${
-                    score >= 80
-                      ? 'text-emerald-500'
-                      : score >= 50
-                        ? 'text-amber-500'
-                        : 'text-red-500'
-                  }`}
-                >
-                  {score}
+            <div className="flex items-baseline gap-3">
+              {claudeTrace.phase === 'pending' ? (
+                <span className="text-2xl font-black">
+                  <Pending />
                 </span>
-                <Badge tone={score >= 80 ? 'good' : score >= 50 ? 'warn' : 'bad'}>
-                  {scoreLabel}
-                </Badge>
+              ) : claudeTrace.phase === 'failed' ? (
+                <span className="text-2xl font-black text-slate-400">无法检测</span>
+              ) : ipInfoPhase === 'pending' ? (
+                <span className="text-2xl font-black">
+                  <Pending />
+                </span>
+              ) : score === null ? (
+                <span className="text-2xl font-black text-slate-400">暂无数据</span>
+              ) : (
+                <>
+                  <span
+                    className={`text-5xl font-black ${
+                      score >= 80 ? 'text-emerald-500' : score >= 50 ? 'text-amber-500' : 'text-red-500'
+                    }`}
+                  >
+                    {score}
+                  </span>
+                  <Badge tone={score >= 80 ? 'good' : score >= 50 ? 'warn' : 'bad'}>
+                    {scoreLabel}
+                  </Badge>
+                </>
+              )}
+            </div>
+            {score !== null && (
+              <>
+                {/* One-line verdict under the score. */}
+                <p className="mb-3 mt-1 text-sm font-semibold text-slate-600 dark:text-slate-300">
+                  {score >= 95
+                    ? '该 IP 信誉极好'
+                    : score >= 80
+                      ? '该 IP 信誉良好'
+                      : score >= 50
+                        ? '该 IP 存在一定风险'
+                        : '该 IP 风险较高'}
+                </p>
+                {/* Gradient risk gauge: red (0, risky) to green (100, trusted). */}
+                <div>
+                  <div className="relative h-2.5 rounded-full bg-gradient-to-r from-red-500 via-amber-400 to-emerald-500">
+                    <div
+                      className="absolute top-1/2 h-4 w-1.5 -translate-y-1/2 rounded-full bg-white shadow-md ring-1 ring-black/10"
+                      style={{ left: `calc(${Math.min(Math.max(score, 0), 100)}% - 3px)` }}
+                    />
+                  </div>
+                  <div className="mt-1 flex justify-between text-[10px] text-slate-400 dark:text-slate-500">
+                    <span>0 高危</span>
+                    <span>50</span>
+                    <span>100 可信</span>
+                  </div>
+                </div>
               </>
             )}
-          </div>
-          {score !== null && (
-            <>
-              {/* One-line verdict under the score. */}
-              <p className="mb-3 text-sm font-semibold text-slate-600 dark:text-slate-300">
-                {score >= 95
-                  ? '该 IP 信誉极好'
-                  : score >= 80
-                    ? '该 IP 信誉良好'
-                    : score >= 50
-                      ? '该 IP 存在一定风险'
-                      : '该 IP 风险较高'}
-              </p>
-              {/* Gradient risk gauge: red (0, risky) to green (100, trusted). */}
-              <div className="mb-1">
-                <div className="relative h-2.5 rounded-full bg-gradient-to-r from-red-500 via-amber-400 to-emerald-500">
-                  <div
-                    className="absolute top-1/2 h-4 w-1.5 -translate-y-1/2 rounded-full bg-white shadow-md ring-1 ring-black/10"
-                    style={{ left: `calc(${Math.min(Math.max(score, 0), 100)}% - 3px)` }}
-                  />
-                </div>
-                <div className="mt-1.5 flex justify-between text-[11px] text-slate-400 dark:text-slate-500">
-                  <span>0 高危</span>
-                  <span>25</span>
-                  <span>50</span>
-                  <span>75</span>
-                  <span>100 可信</span>
-                </div>
-              </div>
+
+            <div className="mt-auto pt-2">
+              <Row
+                label="Claude 支持地区"
+                tip="出口 IP 所在地必须在 Claude 支持列表内（香港不在支持范围），否则评分按最高风险处理"
+              >
+                {regionSupported === null ? (
+                  <Badge tone="muted">未知</Badge>
+                ) : regionSupported ? (
+                  <Badge tone="good">在支持地区</Badge>
+                ) : (
+                  <Badge tone="bad">不支持</Badge>
+                )}
+              </Row>
+
               {/* Dual CTA, always both buttons; primary swaps by tier:
                   score < 60 pushes home-IP guide, otherwise recharge
                   (60+ is good enough to buy, per conversion tuning).
                   Two-line buttons: small status line + value-proposition line. */}
-              <div className="mt-3 flex flex-wrap items-stretch gap-2.5">
-                {score < 60 ? (
-                  <>
-                    <a
-                      href="/blog/claude-home-ip-setup-guide"
-                      className="flex flex-col justify-center rounded-xl bg-hyper-orange px-5 py-2 text-white shadow-lg transition hover:opacity-90"
-                    >
-                      <span className="text-[11px] font-semibold opacity-85">分数低不一定是 IP，先对症解决</span>
-                      <span className="text-sm font-black leading-snug">按提示修复风险项，再上号更稳</span>
-                    </a>
-                    <a
-                      href="/claude-code"
-                      className="flex flex-col justify-center rounded-xl border-2 border-slate-300 px-4 py-2 transition hover:bg-slate-100 dark:border-slate-600 dark:hover:bg-slate-800"
-                    >
-                      <span className="text-[11px] font-semibold text-slate-400">修好环境再来</span>
-                      <span className="text-sm font-bold leading-snug text-slate-600 dark:text-slate-300">安全代充 · 可开发票</span>
-                    </a>
-                  </>
-                ) : (
-                  <>
-                    <a
-                      href="/claude-code"
-                      className="flex flex-col justify-center rounded-xl bg-hyper-orange px-5 py-2 text-white shadow-lg transition hover:opacity-90"
-                    >
-                      <span className="text-[11px] font-semibold opacity-85">
-                        {score >= 80 ? '出口纯净，放心上号' : '出口基本达标，可以尝试上号'}
-                      </span>
-                      <span className="text-sm font-black leading-snug">安全代充 · 可开发票</span>
-                    </a>
-                    <a
-                      href="/blog/claude-home-ip-setup-guide"
-                      className="flex flex-col justify-center rounded-xl border-2 border-slate-300 px-4 py-2 transition hover:bg-slate-100 dark:border-slate-600 dark:hover:bg-slate-800"
-                    >
-                      <span className="text-[11px] font-semibold text-slate-400">想要更稳的出口</span>
-                      <span className="text-sm font-bold leading-snug text-slate-600 dark:text-slate-300">住宅 IP 低至 $2/月 · Webshare</span>
-                    </a>
-                  </>
-                )}
-              </div>
-            </>
-          )}
-          <p className="text-xs text-slate-400 dark:text-slate-500">
-            估算值，仅供参考，以 Claude 实际风控为准
-          </p>
-        </CheckSummary>
+              {score !== null && (
+                <div className="mt-3 flex flex-wrap items-stretch gap-2.5">
+                  {score < 60 ? (
+                    <>
+                      <a
+                        href="/blog/claude-home-ip-setup-guide"
+                        className="group flex flex-col justify-center rounded-xl bg-hyper-orange px-5 py-2 text-white shadow-lg shadow-hyper-orange/30 transition hover:opacity-90"
+                      >
+                        <span className="text-[11px] font-semibold opacity-85">分数低不一定是 IP，先对症解决</span>
+                        <span className="whitespace-nowrap text-sm font-black leading-snug">
+                          修复风险项，再上号更稳
+                          <span aria-hidden className="ml-1.5 inline-block transition-transform group-hover:translate-x-0.5">→</span>
+                        </span>
+                      </a>
+                      <a
+                        href="/claude-code"
+                        className="group flex flex-col justify-center rounded-xl border-2 border-slate-300 bg-slate-50 px-4 py-2 transition hover:border-slate-400 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800/60 dark:hover:border-slate-500 dark:hover:bg-slate-800"
+                      >
+                        <span className="text-[11px] font-semibold text-slate-400">修好环境再来</span>
+                        <span className="whitespace-nowrap text-sm font-bold leading-snug text-slate-600 dark:text-slate-300">
+                          安全代充 · 可开发票
+                          <span aria-hidden className="ml-1.5 inline-block text-hyper-orange transition-transform group-hover:translate-x-0.5">→</span>
+                        </span>
+                      </a>
+                    </>
+                  ) : (
+                    <>
+                      <a
+                        href="/claude-code"
+                        className="group flex flex-col justify-center rounded-xl bg-hyper-orange px-5 py-2 text-white shadow-lg shadow-hyper-orange/30 transition hover:opacity-90"
+                      >
+                        <span className="text-[11px] font-semibold opacity-85">
+                          {score >= 80 ? '出口纯净，放心上号' : '出口基本达标，可以尝试上号'}
+                        </span>
+                        <span className="text-sm font-black leading-snug whitespace-nowrap">
+                          安全代充 · 可开发票
+                          <span aria-hidden className="ml-1.5 inline-block transition-transform group-hover:translate-x-0.5">→</span>
+                        </span>
+                      </a>
+                      <a
+                        href="/blog/claude-home-ip-setup-guide"
+                        className="group flex flex-col justify-center rounded-xl border-2 border-slate-300 bg-slate-50 px-4 py-2 transition hover:border-slate-400 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800/60 dark:hover:border-slate-500 dark:hover:bg-slate-800"
+                      >
+                        <span className="text-[11px] font-semibold text-slate-400">想要更稳的出口 · Webshare</span>
+                        <span className="whitespace-nowrap text-sm font-bold leading-snug text-slate-600 dark:text-slate-300">
+                          住宅 IP 低至 $2/月
+                          <span aria-hidden className="ml-1.5 inline-block text-hyper-orange transition-transform group-hover:translate-x-0.5">→</span>
+                        </span>
+                      </a>
+                    </>
+                  )}
+                </div>
+              )}
+              <p className="mt-2 text-xs text-slate-400 dark:text-slate-500">
+                估算值，仅供参考，以 Claude 实际风控为准
+              </p>
+            </div>
+          </DashCard>
 
-        {/* ================= Three exit IPs (R6, R7, R8, R10) ================= */}
-        <section className="space-y-3">
-          <div className="grid gap-4 md:grid-cols-3">
-            <ExitCard
-              title="国内直连出口"
-              hint="国内回显站，通常不经过代理"
-              phase={domestic.phase}
-              ip={domestic.data?.ip ?? null}
-              note={domestic.data?.location ?? null}
-              hideIp={hideIp}
-              flagCc={domesticFlagCc(domestic.data?.location)}
-            />
-            <ExitCard
-              title="Cloudflare 默认出口"
-              hint="IP 直连，不匹配域名分流规则"
-              phase={cfTrace.phase}
-              ip={cfIp}
-              note={cfTrace.data?.loc ? (regionName(cfTrace.data.loc) ?? cfTrace.data.loc) : null}
-              hideIp={hideIp}
-              flagCc={cfTrace.data?.loc ?? null}
-            />
-            <ExitCard
-              title="Claude 出口"
-              hint="与访问 claude.ai 同一条线路"
-              phase={claudeTrace.phase}
-              ip={claudeIp}
-              note={claudeLoc ? (regionName(claudeLoc) ?? claudeLoc) : null}
-              hideIp={hideIp}
-              highlight
-              flagCc={claudeLoc}
-              footer={
-                <button
-                  type="button"
-                  onClick={() => setHistoryModalOpen(true)}
-                  className="mt-2.5 text-xs font-bold text-slate-500 transition hover:text-hyper-orange dark:text-slate-400"
-                >
-                  查看检测历史{history.length > 0 ? `（${history.length} 条）` : ''} →
-                </button>
-              }
-            />
-          </div>
-          {routeNote && (
-            <p className="rounded-xl bg-hyper-indigo/10 px-4 py-3 text-sm text-slate-600 dark:text-slate-300">
-              {routeNote}
-            </p>
-          )}
-        </section>
-
-        {/* ================= Risk card (R11, R12, R13) ================= */}
-        <section className={CARD_CLS}>
-          <h2 className="mb-4 flex items-center gap-2.5 text-lg font-black tracking-tight">
-            <span className="h-4 w-1 rounded-full bg-hyper-orange" />
-            Claude 出口风险评估
-          </h2>
-
-          {claudeTrace.phase === 'failed' && (
-            <p className="mb-4 rounded-xl bg-slate-500/10 px-4 py-3 text-sm text-slate-500 dark:text-slate-400">
-              无法检测：获取 Claude 出口 IP 失败。
-            </p>
-          )}
-
-          {ipInfo?.degraded && (
-            <p className="mb-4 rounded-xl bg-amber-500/10 px-4 py-3 text-sm text-amber-700 dark:text-amber-300">
-              IP 情报源暂时不可用，以下部分信息缺失，稍后重新检测即可恢复完整结果。
-            </p>
-          )}
-
-          <div>
-            <Row label="支持地区">
-              {regionSupported === null ? (
-                <Badge tone="muted">未知</Badge>
-              ) : regionSupported ? (
-                <Badge tone="good">在支持地区</Badge>
+          {/* -- Card 2: exit attributes -- */}
+          <DashCard title="Claude AI 出口属性" accent="bg-hyper-indigo">
+            {claudeTrace.phase === 'failed' && (
+              <p className="mb-3 rounded-xl bg-slate-500/10 px-3 py-2 text-xs text-slate-500 dark:text-slate-400">
+                无法检测：获取 Claude 出口 IP 失败。
+              </p>
+            )}
+            {ipInfo?.degraded && (
+              <p className="mb-3 rounded-xl bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
+                IP 情报源暂时不可用，部分信息缺失，稍后重新检测即可恢复完整结果。
+              </p>
+            )}
+            <Row label="出口 IP" tip="浏览器访问 claude.ai 时实际使用的公网出口；走代理时就是代理节点的 IP">
+              {claudeTrace.phase === 'pending' ? (
+                <Pending />
+              ) : claudeIp ? (
+                <span className="inline-flex items-center">
+                  <Flag cc={claudeLoc} />
+                  {ipVersion(claudeIp) && (
+                    <span className="mr-1.5 rounded bg-slate-200/80 px-1.5 py-0.5 align-middle font-sans text-[10px] font-bold text-slate-500 dark:bg-white/10 dark:text-slate-400">
+                      {ipVersion(claudeIp)}
+                    </span>
+                  )}
+                  {hideIp ? maskIp(claudeIp) : claudeIp}
+                </span>
               ) : (
-                <Badge tone="bad">不支持</Badge>
+                '—'
               )}
             </Row>
             <Row label="地区 / 城市">
@@ -2335,7 +2360,7 @@ export default function ClaudeRiskCheckPage() {
                 '—'
               )}
             </Row>
-            <Row label="IP 类型">
+            <Row label="IP 类型" tip="住宅 IP 由运营商分配给家庭用户；机房 IP 属于云服务器和 IDC，各平台风控更严">
               {claudeTrace.phase === 'pending' ? (
                 <Pending />
               ) : typeVerdict ? (
@@ -2344,7 +2369,7 @@ export default function ClaudeRiskCheckPage() {
                 <Badge tone="muted">未知</Badge>
               )}
             </Row>
-            <Row label="ASN / 组织">
+            <Row label="ASN / 运营商" tip="自治系统号与运营组织；机房类 ASN 通常被平台重点风控">
               {claudeTrace.phase === 'pending' ? (
                 <Pending />
               ) : ipInfo && (ipInfo.asn !== null || ipInfo.org) ? (
@@ -2355,7 +2380,7 @@ export default function ClaudeRiskCheckPage() {
                 '—'
               )}
             </Row>
-            <Row label="原生 IP">
+            <Row label="原生 IP" tip="注册地与实际所在地一致为原生 IP；跨地区广播的广播 IP 部分平台风控更严">
               {claudeTrace.phase === 'pending' ? (
                 <Pending />
               ) : native ? (
@@ -2364,215 +2389,484 @@ export default function ClaudeRiskCheckPage() {
                 <Badge tone="muted">未知</Badge>
               )}
             </Row>
+
+            {/* Informational rows: shown on demand, never coloured, never counted */}
+            <Details>
+              <Row label="ASN 注册地">
+                {claudeTrace.phase === 'pending' ? (
+                  <Pending />
+                ) : ipInfo?.asnCountry ? (
+                  <span>
+                    <Flag cc={ipInfo.asnCountry} />
+                    {regionName(ipInfo.asnCountry) ?? ipInfo.asnCountry}
+                  </span>
+                ) : (
+                  '—'
+                )}
+              </Row>
+              <Row label="ASN 域名">
+                {claudeTrace.phase === 'pending' ? (
+                  <Pending />
+                ) : ipInfo?.asnDomain ? (
+                  <a
+                    href={`https://${ipInfo.asnDomain}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline decoration-slate-400/50 underline-offset-4 transition hover:text-hyper-orange"
+                  >
+                    {ipInfo.asnDomain}
+                  </a>
+                ) : (
+                  '—'
+                )}
+              </Row>
+              <Row label="企业">
+                {claudeTrace.phase === 'pending' ? (
+                  <Pending />
+                ) : ipInfo?.company?.name ? (
+                  `${ipInfo.company.name}${
+                    ipInfo.company.type ? ` (${ipInfo.company.type})` : ''
+                  }`
+                ) : (
+                  '—'
+                )}
+              </Row>
+              <Row label="企业域名">
+                {claudeTrace.phase === 'pending' ? (
+                  <Pending />
+                ) : ipInfo?.company?.domain ? (
+                  ipInfo.company.domain
+                ) : (
+                  '—'
+                )}
+              </Row>
+              <Row label="企业风控值">
+                {claudeTrace.phase === 'pending' ? (
+                  <Pending />
+                ) : ipInfo?.company?.abuserScore ? (
+                  (() => {
+                    // Render the ratio as a percentage with ipapi.is's own level, e.g. "2%（偏高）".
+                    const view = abuserScoreView(ipInfo.company.abuserScore);
+                    if (!view) return ipInfo.company.abuserScore;
+                    const level = view.level ? (ABUSER_LEVEL_LABELS[view.level] ?? view.level) : null;
+                    return `${view.pct}%${level ? `（${level}）` : ''}`;
+                  })()
+                ) : (
+                  '—'
+                )}
+              </Row>
+              <Row label="IDC">
+                {claudeTrace.phase === 'pending' ? (
+                  <Pending />
+                ) : ipInfo?.datacenterName ? (
+                  ipInfo.datacenterName
+                ) : (
+                  '—'
+                )}
+              </Row>
+            </Details>
+
+            {/* History entry point: kept directly under the Claude exit IP. */}
+            <button
+              type="button"
+              onClick={() => setHistoryModalOpen(true)}
+              className="mt-auto pt-3 text-left text-xs font-bold text-slate-500 transition hover:text-hyper-orange dark:text-slate-400"
+            >
+              查看检测历史{history.length > 0 ? `（${history.length} 条）` : ''} →
+            </button>
+          </DashCard>
+
+          {/* -- Card 3: security flags -- */}
+          <DashCard title="Claude AI 出口安全检测" accent="bg-red-500">
             {FLAGS.map((flag) => (
-              <Row key={flag.key} label={flag.label}>
+              <Row
+                key={flag.key}
+                label={flag.label}
+                tip="命中表示该 IP 被第三方情报库标记为此类用途，Claude 风控会更严，建议更换节点"
+              >
                 {risk ? (
-                  <Badge tone={risk[flag.key] ? 'bad' : 'good'}>{risk[flag.key] ? '是' : '否'}</Badge>
+                  <Badge tone={risk[flag.key] ? 'bad' : 'good'}>{risk[flag.key] ? '命中' : '未检出'}</Badge>
                 ) : (
                   <Badge tone="muted">未知</Badge>
                 )}
               </Row>
             ))}
-          </div>
 
-          {/* Informational rows: shown on demand, never coloured, never counted */}
-          <Details>
-            <Row label="ASN 注册地">
-              {claudeTrace.phase === 'pending' ? (
+            <Details>
+              <Row label="滥用举报（90 天）">
+                {claudeTrace.phase === 'pending' ? (
+                  <Pending />
+                ) : ipInfo?.abuse ? (
+                  (() => {
+                    // Clean IP (zero reports in the window) vs report details.
+                    if (ipInfo.abuse.totalReports === 0) return '无举报记录';
+                    // Compact one-liner: "置信 100% · 12 次举报 · 最近 2026-10-01".
+                    const parts: string[] = [`置信 ${ipInfo.abuse.confidence}%`, `${ipInfo.abuse.totalReports} 次举报`];
+                    if (ipInfo.abuse.lastReportedAt) parts.push(`最近 ${ipInfo.abuse.lastReportedAt.slice(0, 10)}`);
+                    return parts.join(' · ');
+                  })()
+                ) : (
+                  '—'
+                )}
+              </Row>
+              <Row label="连接类型">
+                {claudeTrace.phase === 'pending' ? (
+                  <Pending />
+                ) : ipInfo ? (
+                  ipInfo.isMobile
+                    ? '移动网络'
+                    : ipInfo.isSatellite
+                      ? '卫星网络'
+                      : ipInfo.isAnycast
+                        ? 'Anycast'
+                        : '—'
+                ) : (
+                  '—'
+                )}
+              </Row>
+              <Row label="置信度">
+                {claudeTrace.phase === 'pending' ? (
+                  <Pending />
+                ) : ipInfo?.accuracy ? (
+                  ACCURACY_LABELS[ipInfo.accuracy] ?? ipInfo.accuracy
+                ) : (
+                  '—'
+                )}
+              </Row>
+              <Row label="经纬度">
+                {claudeTrace.phase === 'pending' ? (
+                  <Pending />
+                ) : ipInfo && ipInfo.latitude !== null && ipInfo.longitude !== null ? (
+                  `${ipInfo.latitude.toFixed(4)}, ${ipInfo.longitude.toFixed(4)}`
+                ) : (
+                  '—'
+                )}
+              </Row>
+              <Row label="出口当地时间">
+                {claudeTrace.phase === 'pending' ? (
+                  <Pending />
+                ) : exitTz && exitOffset !== null ? (
+                  `${timeInZone(exitTz)} ${formatOffset(exitOffset)}（${tzDiffLabel(
+                    -new Date().getTimezoneOffset(),
+                    exitOffset,
+                  )}）`
+                ) : (
+                  '—'
+                )}
+              </Row>
+            </Details>
+          </DashCard>
+
+          {/* -- Card 4: availability -- */}
+          <DashCard title="可用性检测" accent="bg-hyper-indigo">
+            <Row label="claude.ai" tip="从当前网络建立到 claude.ai 连接的耗时；≥500ms 标记为较慢">
+              <TimingCell state={claudeTiming} />
+            </Row>
+            <Row label="api.anthropic.com" tip="Claude Code 等 API 调用的线路，应与 claude.ai 走同一出口">
+              <TimingCell state={apiTiming} />
+            </Row>
+            {/* R16: the row is hidden when the status endpoint fails */}
+            {status.phase !== 'failed' && (
+              <Row label="官方服务状态" tip="status.claude.com 的实时故障与维护公告">
+                {status.phase === 'pending' || status.data === null ? (
+                  <Pending />
+                ) : (
+                  <a
+                    href="https://status.claude.com"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline decoration-slate-400/50 underline-offset-4 transition hover:text-hyper-orange"
+                  >
+                    <Badge
+                      tone={
+                        status.data === 'none'
+                          ? 'good'
+                          : status.data === 'maintenance'
+                            ? 'muted'
+                            : status.data === 'minor'
+                              ? 'warn'
+                              : 'bad'
+                      }
+                    >
+                      {STATUS_LABELS[status.data]}
+                    </Badge>
+                  </a>
+                )}
+              </Row>
+            )}
+            <Row label="分流一致" tip="claude.ai 与 api.anthropic.com 应从同一出口访问，否则网页版与 Claude Code 的 IP 不同">
+              {claudeTrace.phase === 'pending' || apiTrace.phase === 'pending' ? (
                 <Pending />
-              ) : ipInfo?.asnCountry ? (
-                <span>
-                  <Flag cc={ipInfo.asnCountry} />
-                  {regionName(ipInfo.asnCountry) ?? ipInfo.asnCountry}
+              ) : routeV ? (
+                <Badge tone={routeV.tone}>{routeV.tone === 'good' ? '同一出口' : '出口不同'}</Badge>
+              ) : (
+                <Badge tone="muted">未知</Badge>
+              )}
+            </Row>
+            {apiMismatch && (
+              <p className="mt-3 rounded-xl bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-400">
+                api.anthropic.com 出口与 claude.ai 不一致：Claude Code 与网页版可能从不同 IP 访问。
+              </p>
+            )}
+
+            {/* The three exits compared (R6-R10), collapsed to keep the card dense. */}
+            <Details>
+              <Row label="国内直连出口">
+                {domestic.phase === 'pending' ? (
+                  <Pending />
+                ) : domesticIp ? (
+                  <span>
+                    <Flag cc={domesticFlagCc(domestic.data?.location)} />
+                    {hideIp ? maskIp(domesticIp) : domesticIp}
+                  </span>
+                ) : (
+                  '—'
+                )}
+              </Row>
+              <Row label="Cloudflare 出口">
+                {cfTrace.phase === 'pending' ? (
+                  <Pending />
+                ) : cfIp ? (
+                  <span>
+                    <Flag cc={cfTrace.data?.loc ?? null} />
+                    {hideIp ? maskIp(cfIp) : cfIp}
+                  </span>
+                ) : (
+                  '—'
+                )}
+              </Row>
+              <Row label="Claude 出口">
+                {claudeTrace.phase === 'pending' ? (
+                  <Pending />
+                ) : claudeIp ? (
+                  <span>
+                    <Flag cc={claudeLoc} />
+                    {hideIp ? maskIp(claudeIp) : claudeIp}
+                  </span>
+                ) : (
+                  '—'
+                )}
+              </Row>
+              {routeNote && (
+                <p className="pt-2 text-xs leading-relaxed text-slate-400 dark:text-slate-500">{routeNote}</p>
+              )}
+            </Details>
+          </DashCard>
+
+          {/* -- Card 5: leaks -- */}
+          <DashCard title="泄露检测" accent="bg-red-500">
+            <Row label="WebRTC" tip="系统代理通常只代理 TCP 流量；若 STUN 探测到国内 IP，说明 UDP 绕过了代理，可能暴露真实地址">
+              {webrtc.phase === 'pending' ? (
+                <Pending />
+              ) : webrtc.phase === 'failed' ? (
+                <Failed />
+              ) : (
+                <Badge tone={wbVerdict?.tone ?? 'muted'}>
+                  {wbVerdict ? (wbVerdict.tone === 'bad' ? '已泄露' : TONE_SHORT[wbVerdict.tone]) : '未知'}
+                </Badge>
+              )}
+            </Row>
+            {webrtc.phase === 'ok' && webrtc.data && webrtc.data.length > 0 && (
+              <p className="py-1 text-right font-mono text-xs break-all text-slate-400 dark:text-slate-500">
+                候选地址：
+                {webrtc.data.map((ip, i) => (
+                  <span key={`${ip}-${i}`}>
+                    {i > 0 && '，'}
+                    <span className="font-sans text-[10px] font-bold text-slate-400 dark:text-slate-500">
+                      [{ipVersion(ip) ?? '?'}]
+                    </span>
+                    {hideIp ? maskIp(ip) : ip}
+                  </span>
+                ))}
+              </p>
+            )}
+            <Row label="IPv6 出口" tip="代理通常只接管 IPv4；若存在与 Claude 出口不同的独立 IPv6 出口，部分流量会绕过代理，建议开启 TUN 模式或关闭系统 IPv6">
+              {ipv6.phase === 'pending' ? (
+                <Pending />
+              ) : ipv6Ver ? (
+                <Badge tone={ipv6Ver.tone}>
+                  {ipv6Ver.tone === 'warn' ? '独立出口' : TONE_SHORT[ipv6Ver.tone]}
+                </Badge>
+              ) : (
+                <Badge tone="muted">未知</Badge>
+              )}
+            </Row>
+            {ipv6.data && (
+              <p className="py-1 text-right font-mono text-xs break-all text-slate-400 dark:text-slate-500">
+                IPv6：{hideIp ? maskIp(ipv6.data) : ipv6.data}
+              </p>
+            )}
+            <p className="mt-auto pt-2 text-xs leading-relaxed text-slate-400 dark:text-slate-500">
+              WebRTC 与 IPv6 是代理最常见的两条绕过通道，命中任意一条都会在核心检测中记为风险。
+            </p>
+          </DashCard>
+
+          {/* -- Card 6: local environment -- */}
+          <DashCard title="本地环境" accent="bg-emerald-500">
+            {/* Time zone — badge + the comparison evidence in small print. */}
+            <div className="py-2">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                <span className="flex items-center gap-1.5 text-sm text-slate-500 dark:text-slate-400">
+                  时区
+                  <InfoTip
+                    tip={`时区与出口地区明显不一致是常见风控信号。${
+                      exitTz ? `建议把系统时区改为 ${exitTz}` : ''
+                    }`}
+                  />
                 </span>
-              ) : (
-                '—'
-              )}
-            </Row>
-            <Row label="ASN 域名">
-              {claudeTrace.phase === 'pending' ? (
-                <Pending />
-              ) : ipInfo?.asnDomain ? (
-                <a
-                  href={`https://${ipInfo.asnDomain}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="underline decoration-slate-400/50 underline-offset-4 transition hover:text-hyper-orange"
-                >
-                  {ipInfo.asnDomain}
-                </a>
-              ) : (
-                '—'
-              )}
-            </Row>
-            <Row label="企业">
-              {claudeTrace.phase === 'pending' ? (
-                <Pending />
-              ) : ipInfo?.company?.name ? (
-                `${ipInfo.company.name}${
-                  ipInfo.company.type ? ` (${ipInfo.company.type})` : ''
-                }`
-              ) : (
-                '—'
-              )}
-            </Row>
-            <Row label="企业域名">
-              {claudeTrace.phase === 'pending' ? (
-                <Pending />
-              ) : ipInfo?.company?.domain ? (
-                ipInfo.company.domain
-              ) : (
-                '—'
-              )}
-            </Row>
-            <Row label="企业风控值">
-              {claudeTrace.phase === 'pending' ? (
-                <Pending />
-              ) : ipInfo?.company?.abuserScore ? (
-                (() => {
-                  // Render the ratio as a percentage with ipapi.is's own level, e.g. "2%（偏高）".
-                  const view = abuserScoreView(ipInfo.company.abuserScore);
-                  if (!view) return ipInfo.company.abuserScore;
-                  const level = view.level ? (ABUSER_LEVEL_LABELS[view.level] ?? view.level) : null;
-                  return `${view.pct}%${level ? `（${level}）` : ''}`;
-                })()
-              ) : (
-                '—'
-              )}
-            </Row>
-            <Row label="IDC">
-              {claudeTrace.phase === 'pending' ? (
-                <Pending />
-              ) : ipInfo?.datacenterName ? (
-                ipInfo.datacenterName
-              ) : (
-                '—'
-              )}
-            </Row>
-            <Row label="滥用举报（90 天）">
-              {claudeTrace.phase === 'pending' ? (
-                <Pending />
-              ) : ipInfo?.abuse ? (
-                (() => {
-                  // Clean IP (zero reports in the window) vs report details.
-                  if (ipInfo.abuse.totalReports === 0) return '无举报记录';
-                  // Compact one-liner: "置信 100% · 12 次举报 · 最近 2026-10-01".
-                  const parts: string[] = [`置信 ${ipInfo.abuse.confidence}%`, `${ipInfo.abuse.totalReports} 次举报`];
-                  if (ipInfo.abuse.lastReportedAt) parts.push(`最近 ${ipInfo.abuse.lastReportedAt.slice(0, 10)}`);
-                  return parts.join(' · ');
-                })()
-              ) : (
-                '—'
-              )}
-            </Row>
-            <Row label="连接类型">
-              {claudeTrace.phase === 'pending' ? (
-                <Pending />
-              ) : ipInfo ? (
-                ipInfo.isMobile
-                  ? '移动网络'
-                  : ipInfo.isSatellite
-                    ? '卫星网络'
-                    : ipInfo.isAnycast
-                      ? 'Anycast'
-                      : '—'
-              ) : (
-                '—'
-              )}
-            </Row>
-            <Row label="置信度">
-              {claudeTrace.phase === 'pending' ? (
-                <Pending />
-              ) : ipInfo?.accuracy ? (
-                ACCURACY_LABELS[ipInfo.accuracy] ?? ipInfo.accuracy
-              ) : (
-                '—'
-              )}
-            </Row>
-            <Row label="经纬度">
-              {claudeTrace.phase === 'pending' ? (
-                <Pending />
-              ) : ipInfo && ipInfo.latitude !== null && ipInfo.longitude !== null ? (
-                `${ipInfo.latitude.toFixed(4)}, ${ipInfo.longitude.toFixed(4)}`
-              ) : (
-                '—'
-              )}
-            </Row>
-            <Row label="出口当地时间">
-              {claudeTrace.phase === 'pending' ? (
-                <Pending />
-              ) : exitTz && exitOffset !== null ? (
-                `${timeInZone(exitTz)} ${formatOffset(exitOffset)}（${tzDiffLabel(
-                  -new Date().getTimezoneOffset(),
-                  exitOffset,
-                )}）`
-              ) : (
-                '—'
-              )}
-            </Row>
-          </Details>
-        </section>
+                {tzVerdict ? (
+                  <Badge tone={tzVerdict.tone}>{TONE_SHORT[tzVerdict.tone]}</Badge>
+                ) : (
+                  <Badge tone="muted">未知</Badge>
+                )}
+              </div>
+              <div className="mt-1 space-y-0.5 text-xs leading-relaxed text-slate-400 dark:text-slate-500">
+                <div>本地：{env ? `${env.timeZone} (${formatOffset(env.offsetMinutes)})` : '检测中…'}</div>
+                <div>
+                  出口：
+                  {exitTz
+                    ? `${exitTz} (${formatOffset(tzOffsetMinutes(exitTz) ?? 0)})${
+                        env ? ` — ${tzDiffLabel(env.offsetMinutes, tzOffsetMinutes(exitTz) ?? 0)}` : ''
+                      }`
+                    : '未知'}
+                </div>
+              </div>
+            </div>
+            {/* Language — same comparison style. */}
+            <div className="border-t border-hyper-lightBorder/60 py-2 dark:border-hyper-darkBorder/60">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                <span className="flex items-center gap-1.5 text-sm text-slate-500 dark:text-slate-400">
+                  语言
+                  <InfoTip
+                    tip={`语言与出口地区常用语言不一致会被风控注意。${
+                      exitLangs ? `建议把浏览器首选语言改为 ${exitLangs.join(' / ')}` : ''
+                    }`}
+                  />
+                </span>
+                {langVerdict ? (
+                  <Badge tone={langVerdict.tone}>{TONE_SHORT[langVerdict.tone]}</Badge>
+                ) : (
+                  <Badge tone="muted">未知</Badge>
+                )}
+              </div>
+              <div className="mt-1 space-y-0.5 text-xs leading-relaxed text-slate-400 dark:text-slate-500">
+                <div>本地：{env ? env.languages.join('，') : '检测中…'}</div>
+                {claudeLoc && COUNTRY_LANGUAGES[claudeLoc] && (
+                  <div>出口常用：{COUNTRY_LANGUAGES[claudeLoc].join('、')}</div>
+                )}
+              </div>
+            </div>
 
-        {/* ===== IPPure visitor card: third-party reference, official embed ===== */}
-        <section className={CARD_CLS}>
-          <h2 className="mb-2 flex items-center gap-2.5 text-lg font-black tracking-tight">
-            <span className="h-4 w-1 rounded-full bg-sky-500" />
-            IPPure 系数（第三方参考）
-          </h2>
-          <p className="mb-4 text-xs leading-relaxed text-slate-400 dark:text-slate-500">
-            由 IPPure 官方卡片提供，测的是浏览器访问 ippure.com 的线路；卡片上的 IP 与 Claude
-            出口不同时，说明两者走了不同的分流规则，以 Claude 出口为准。
-          </p>
-          {hideIp ? (
-            // The card prints the full IP, which the hide-IP toggle cannot mask.
-            <p className="text-sm text-slate-400">卡片含完整 IP，已随「隐藏 IP」隐藏。</p>
-          ) : !checkedAt ? (
-            // Only loaded once checks run, so the prerendered HTML never fetches it.
-            <Pending />
-          ) : cardFailed ? (
-            <Failed />
-          ) : (
-            <a href="https://ippure.com" target="_blank" rel="noreferrer" className="block max-w-[720px]">
-              {/* ?r= busts the in-page image cache so a re-check reloads the card. */}
-              <img
-                src={`https://my.ippure.com/v1/card?r=${checkedAt.getTime()}`}
-                alt="访客IP信息卡片"
-                title="点击查看IP信息"
-                width={720}
-                height={340}
-                loading="lazy"
-                onError={() => setCardFailed(true)}
-                className="h-auto w-full rounded-xl"
-              />
-            </a>
-          )}
-        </section>
+            {/* Informational rows: shown on demand, never counted */}
+            <Details>
+              <div className="divide-y divide-hyper-lightBorder/60 dark:divide-hyper-darkBorder/60">
+                <EnvRow label="操作系统 / 浏览器">
+                  {env ? `${env.os} / ${env.browser}` : <Pending />}
+                </EnvRow>
+                <EnvRow label="Cookie">
+                  {env ? (env.cookiesEnabled ? '已启用' : '已禁用') : <Pending />}
+                </EnvRow>
+                <EnvRow label="WebGL 渲染器">
+                  {env ? (env.webglRenderer ?? '不支持') : <Pending />}
+                </EnvRow>
+                <EnvRow label="Canvas 随机化">
+                  {env ? (
+                    env.canvasRandomized === null
+                      ? '无法检测'
+                      : env.canvasRandomized
+                        ? '已开启（指纹每次都不同）'
+                        : '未开启'
+                  ) : (
+                    <Pending />
+                  )}
+                </EnvRow>
+                <EnvRow label="浏览器插件数">
+                  {env ? (env.pluginsCount === null ? '移动端 UA（不检测）' : `${env.pluginsCount} 个`) : <Pending />}
+                </EnvRow>
+                <EnvRow label="window.chrome">
+                  {env
+                    ? env.chromeGlobalPresent === null
+                      ? '非 Chromium（不检测）'
+                      : env.chromeGlobalPresent
+                        ? '存在'
+                        : '缺失'
+                    : (
+                      <Pending />
+                    )}
+                </EnvRow>
+                <EnvRow label="音频指纹">
+                  {audioFp.phase === 'pending' ? <Pending /> : (audioFp.data ?? '不支持')}
+                </EnvRow>
+                <EnvRow label="Canvas 指纹">
+                  {env ? (env.canvasFingerprint ?? '不支持') : <Pending />}
+                </EnvRow>
+                <EnvRow label="WebGL 指纹">
+                  {env ? (env.webglFingerprint ?? '不支持') : <Pending />}
+                </EnvRow>
+              </div>
+            </Details>
+          </DashCard>
+        </div>
 
-        {/* ===== Webshare referral card: disclosed affiliate placement ===== */}
-        <section className={CARD_CLS}>
-          <h2 className="mb-2 flex items-center gap-2.5 text-lg font-black tracking-tight">
-            <span className="h-4 w-1 rounded-full bg-emerald-500" />
-            出口不是住宅 IP？先换再注册
-          </h2>
-          <p className="text-xs leading-relaxed text-slate-400 dark:text-slate-500">
-            如果上面的检测显示出口是机房 IP，或风险评分偏高，注册 Claude
-            前建议先换成静态住宅 IP。我们自己用的是 Webshare 的 Static
-            Residential，1 个 IP 的最小套餐每月约 2～6 美元，可
-            <a
-              href="https://www.webshare.io/?referral_code=r382aur0jyca"
-              target="_blank"
-              rel="nofollow sponsored noopener"
-              className="font-bold text-hyper-orange hover:underline"
-            >
-              通过邀请链接注册
-            </a>
-            （推广链接，对你无任何加价）。买好之后的配置方法，见
-            <a href="/blog/claude-home-ip-setup-guide" className="text-hyper-orange hover:underline">
-              美国住宅 IP 配置全流程
-            </a>
-            。
-          </p>
-        </section>
+        {/* ================= Core checks: dense two-column grid ================= */}
+        <CoreChecksCard checks={checks} checkedAt={checkedAt} onRecheck={runChecks} />
+
+        {/* ===== Affiliate / third-party reference cards: moved to the bottom,
+              out of the decision path (per conversion layout tuning) ===== */}
+        <div className="grid gap-4 lg:grid-cols-2">
+          {/* IPPure visitor card: third-party reference, official embed */}
+          <DashCard title="IPPure 系数（第三方参考）" accent="bg-sky-500">
+            <p className="mb-3 text-xs leading-relaxed text-slate-400 dark:text-slate-500">
+              由 IPPure 官方卡片提供，测的是浏览器访问 ippure.com 的线路；卡片上的 IP 与 Claude
+              出口不同时，说明两者走了不同的分流规则，以 Claude 出口为准。
+            </p>
+            {hideIp ? (
+              // The card prints the full IP, which the hide-IP toggle cannot mask.
+              <p className="text-sm text-slate-400">卡片含完整 IP，已随「隐藏 IP」隐藏。</p>
+            ) : !checkedAt ? (
+              // Only loaded once checks run, so the prerendered HTML never fetches it.
+              <Pending />
+            ) : cardFailed ? (
+              <Failed />
+            ) : (
+              <a href="https://ippure.com" target="_blank" rel="noreferrer" className="block">
+                {/* ?r= busts the in-page image cache so a re-check reloads the card. */}
+                <img
+                  src={`https://my.ippure.com/v1/card?r=${checkedAt.getTime()}`}
+                  alt="访客IP信息卡片"
+                  title="点击查看IP信息"
+                  width={720}
+                  height={340}
+                  loading="lazy"
+                  onError={() => setCardFailed(true)}
+                  className="h-auto w-full rounded-xl"
+                />
+              </a>
+            )}
+          </DashCard>
+
+          {/* Webshare referral card: disclosed affiliate placement */}
+          <DashCard title="出口不是住宅 IP？先换再注册" accent="bg-emerald-500">
+            <p className="text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+              如果上面的检测显示出口是机房 IP，或风险评分偏高，注册 Claude
+              前建议先换成静态住宅 IP。我们自己用的是 Webshare 的 Static
+              Residential，1 个 IP 的最小套餐每月约 2～6 美元，可
+              <a
+                href="https://www.webshare.io/?referral_code=r382aur0jyca"
+                target="_blank"
+                rel="nofollow sponsored noopener"
+                className="font-bold text-hyper-orange hover:underline"
+              >
+                通过邀请链接注册
+              </a>
+              （推广链接，对你无任何加价）。买好之后的配置方法，见
+              <a href="/blog/claude-home-ip-setup-guide" className="text-hyper-orange hover:underline">
+                美国住宅 IP 配置全流程
+              </a>
+              。
+            </p>
+          </DashCard>
+        </div>
 
         {/* ===== IP 类型 × 适用场景 matrix: static reference content, prerendered
             for crawlers and for readers deciding whether to swap the exit ===== */}
@@ -2618,201 +2912,6 @@ export default function ClaudeRiskCheckPage() {
           <p className="mt-4 text-xs leading-relaxed text-slate-400 dark:text-slate-500">
             关于「共享人数」：一个 IP 背后同时有多少人在用，取决于代理商是否独享。本站不去估算这个数字——那需要运营商级流量数据，外部工具给出的也只是推断值；可以看两个间接信号：第三方情报中的滥用记录，以及出口是否属于机房段。长期使用的话，静态独享住宅 IP 比共享池可控得多。
           </p>
-        </section>
-
-        {/* ================= Connectivity (R14, R15, R16) ================= */}
-        <section className={CARD_CLS}>
-          <h2 className="mb-4 flex items-center gap-2.5 text-lg font-black tracking-tight">
-            <span className="h-4 w-1 rounded-full bg-hyper-indigo" />
-            连通性
-          </h2>
-          <div>
-            <Row label="claude.ai 连接延迟">
-              <TimingCell state={claudeTiming} />
-            </Row>
-            <Row label="api.anthropic.com 连接延迟">
-              <TimingCell state={apiTiming} />
-            </Row>
-            {/* R16: the row is hidden when the status endpoint fails */}
-            {status.phase !== 'failed' && (
-              <Row label="Claude 官方状态">
-                {status.phase === 'pending' || status.data === null ? (
-                  <Pending />
-                ) : (
-                  <a
-                    href="https://status.claude.com"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="underline decoration-slate-400/50 underline-offset-4 transition hover:text-hyper-orange"
-                  >
-                    <Badge
-                      tone={
-                        status.data === 'none'
-                          ? 'good'
-                          : status.data === 'maintenance'
-                            ? 'muted'
-                            : status.data === 'minor'
-                              ? 'warn'
-                              : 'bad'
-                      }
-                    >
-                      {STATUS_LABELS[status.data]}
-                    </Badge>
-                  </a>
-                )}
-              </Row>
-            )}
-          </div>
-          {apiMismatch && (
-            <p className="mt-4 rounded-xl bg-amber-500/10 px-4 py-3 text-sm text-amber-700 dark:text-amber-400">
-              api.anthropic.com 出口与 claude.ai 不一致：Claude Code 与网页版可能从不同 IP 访问。
-            </p>
-          )}
-        </section>
-
-        {/* ================= WebRTC leak (R17) ================= */}
-        <section className={CARD_CLS}>
-          <h2 className="mb-4 flex items-center gap-2.5 text-lg font-black tracking-tight">
-            <span className="h-4 w-1 rounded-full bg-red-500" />
-            WebRTC 泄露检测
-          </h2>
-          <div className="flex flex-wrap items-center gap-3">
-            {webrtc.phase === 'pending' ? (
-              <Pending />
-            ) : webrtc.phase === 'failed' ? (
-              <Failed />
-            ) : (
-              <Badge tone={wbVerdict?.tone ?? 'muted'}>{wbVerdict?.text ?? '未知'}</Badge>
-            )}
-            {webrtc.phase === 'ok' && webrtc.data && webrtc.data.length > 0 && (
-              <span className="font-mono text-xs break-all text-slate-500 dark:text-slate-400">
-                候选地址：
-                {webrtc.data.map((ip, i) => (
-                  <span key={`${ip}-${i}`}>
-                    {i > 0 && '，'}
-                    <span className="font-sans text-[10px] font-bold text-slate-400 dark:text-slate-500">
-                      [{ipVersion(ip) ?? '?'}]
-                    </span>
-                    {hideIp ? maskIp(ip) : ip}
-                  </span>
-                ))}
-              </span>
-            )}
-          </div>
-          <p className="mt-3 text-xs text-slate-400 dark:text-slate-500">
-            系统代理模式通常只代理 TCP 流量；若 STUN 探测到国内 IP，说明 Claude 网页之外的
-            UDP 请求绕过了代理，可能暴露真实地址。
-          </p>
-          {/* P0: independent IPv6 exit — the other classic proxy-bypass vector,
-              shown alongside WebRTC because both are leak-type checks. */}
-          <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-hyper-lightBorder/60 pt-3 dark:border-hyper-darkBorder/60">
-            <span className="text-sm font-bold text-slate-900 dark:text-white">IPv6 出口</span>
-            {ipv6.phase === 'pending' ? (
-              <Pending />
-            ) : (
-              <span className="font-mono text-xs break-all text-slate-500 dark:text-slate-400">
-                {ipv6.data ? (hideIp ? maskIp(ipv6.data) : ipv6.data) : '无 IPv6 路由'}
-              </span>
-            )}
-          </div>
-        </section>
-
-        {/* ================= Environment (R18, R19, R20) ================= */}
-        <section className={CARD_CLS}>
-          <h2 className="mb-4 flex items-center gap-2.5 text-lg font-black tracking-tight">
-            <span className="h-4 w-1 rounded-full bg-emerald-500" />
-            本地环境
-          </h2>
-          <div className="divide-y divide-hyper-lightBorder/60 dark:divide-hyper-darkBorder/60">
-            {/* Time zone — competitor-style comparison block. */}
-            <div className="py-3 first:pt-0">
-              <div className="mb-1.5 text-sm font-bold text-slate-900 dark:text-white">时区</div>
-              <div className="mb-2">
-                {tzVerdict ? (
-                  <Badge tone={tzVerdict.tone}>{tzVerdict.text}</Badge>
-                ) : (
-                  <Badge tone="muted">未知</Badge>
-                )}
-              </div>
-              <div className="space-y-1 text-xs text-slate-500 dark:text-slate-400">
-                <div>本地：{env ? `${env.timeZone} (${formatOffset(env.offsetMinutes)})` : '检测中…'}</div>
-                <div>
-                  Claude 出口：
-                  {exitTz
-                    ? `${exitTz} (${formatOffset(tzOffsetMinutes(exitTz) ?? 0)})${
-                        env ? ` — ${tzDiffLabel(env.offsetMinutes, tzOffsetMinutes(exitTz) ?? 0)}` : ''
-                      }`
-                    : '未知'}
-                </div>
-              </div>
-            </div>
-            {/* Language — same comparison style. */}
-            <div className="py-3">
-              <div className="mb-1.5 text-sm font-bold text-slate-900 dark:text-white">语言</div>
-              <div className="mb-2">
-                {langVerdict ? (
-                  <Badge tone={langVerdict.tone}>{langVerdict.text}</Badge>
-                ) : (
-                  <Badge tone="muted">未知</Badge>
-                )}
-              </div>
-              <div className="space-y-1 text-xs text-slate-500 dark:text-slate-400">
-                <div>本地：{env ? env.languages.join('，') : '检测中…'}</div>
-                {claudeLoc && COUNTRY_LANGUAGES[claudeLoc] && (
-                  <div>Claude 出口所在地常用：{COUNTRY_LANGUAGES[claudeLoc].join('、')}</div>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Informational rows: shown on demand, never counted */}
-          <Details>
-            <div className="divide-y divide-hyper-lightBorder/60 dark:divide-hyper-darkBorder/60">
-              <EnvRow label="操作系统 / 浏览器">
-                {env ? `${env.os} / ${env.browser}` : <Pending />}
-              </EnvRow>
-              <EnvRow label="Cookie">
-                {env ? (env.cookiesEnabled ? '已启用' : '已禁用') : <Pending />}
-              </EnvRow>
-              <EnvRow label="WebGL 渲染器">
-                {env ? (env.webglRenderer ?? '不支持') : <Pending />}
-              </EnvRow>
-              <EnvRow label="Canvas 随机化">
-                {env ? (
-                  env.canvasRandomized === null
-                    ? '无法检测'
-                    : env.canvasRandomized
-                      ? '已开启（指纹每次都不同）'
-                      : '未开启'
-                ) : (
-                  <Pending />
-                )}
-              </EnvRow>
-              <EnvRow label="浏览器插件数">
-                {env ? (env.pluginsCount === null ? '移动端 UA（不检测）' : `${env.pluginsCount} 个`) : <Pending />}
-              </EnvRow>
-              <EnvRow label="window.chrome">
-                {env
-                  ? env.chromeGlobalPresent === null
-                    ? '非 Chromium（不检测）'
-                    : env.chromeGlobalPresent
-                      ? '存在'
-                      : '缺失'
-                  : (
-                    <Pending />
-                  )}
-              </EnvRow>
-              <EnvRow label="音频指纹">
-                {audioFp.phase === 'pending' ? <Pending /> : (audioFp.data ?? '不支持')}
-              </EnvRow>
-              <EnvRow label="Canvas 指纹">
-                {env ? (env.canvasFingerprint ?? '不支持') : <Pending />}
-              </EnvRow>
-              <EnvRow label="WebGL 指纹">
-                {env ? (env.webglFingerprint ?? '不支持') : <Pending />}
-              </EnvRow>
-            </div>
-          </Details>
         </section>
 
         {/* ===== How it works (static, prerendered; collapsed by default — text-heavy) ===== */}

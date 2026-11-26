@@ -15,17 +15,85 @@
       min-height: 100svh;
       padding: clamp(12px, 4vw, 48px);
     }
-    main {
+    .ride-scene {
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
       width: min(100%, 1100px);
       width: min(100%, 1100px, max(440px, calc((100svh - 64px) * 1.5625)));
-      background: #e7eee1;
+      background: #f8e6c1;
       box-shadow: 0 16px 56px #0f242a80;
     }
-    svg { display: block; width: 100%; height: auto; }
+    .ride-scene > svg { display: block; width: 100%; height: auto; }
+    .desk-vignette {
+      position: absolute;
+      right: 1.8%;
+      bottom: 1.5%;
+      width: 20%;
+      max-width: 220px;
+      aspect-ratio: 2.2;
+    }
+    .desk {
+      position: absolute;
+      inset: 40% 0 0;
+    }
+    .desk-leg {
+      position: absolute;
+      top: 52%;
+      bottom: 0;
+      width: 6%;
+      border-radius: 0 0 2px 2px;
+      background: linear-gradient(90deg, #68462f, #a3704a 52%, #7d543a);
+      box-shadow: 3px 2px 7px #3d2b2245;
+    }
+    .desk-leg:first-child { left: 8%; }
+    .desk-leg:nth-child(2) { right: 8%; }
+    .desk::before, .desk::after {
+      position: absolute;
+      inset-inline: 0;
+      content: '';
+    }
+    .desk::before {
+      top: 0;
+      height: 45%;
+      clip-path: polygon(9% 0, 91% 0, 100% 100%, 0 100%);
+      background:
+        repeating-linear-gradient(2deg, #6d442b15 0 1px, transparent 1px 7px, #fff0ce14 8px 9px, transparent 10px 15px),
+        linear-gradient(105deg, #dfb485, #bf8b5c 76%);
+    }
+    .desk::after {
+      top: 45%;
+      height: 11%;
+      border-radius: 0 0 3px 3px;
+      background: linear-gradient(#cb996b, #94623e 25%, #795036);
+      box-shadow: 1px 4px 6px #482d2140;
+    }
+    .local-clock {
+      position: absolute;
+      left: 50%;
+      bottom: 44%;
+      width: 78%;
+      transform: translateX(-50%);
+    }
+    .local-clock::before {
+      position: absolute;
+      z-index: -1;
+      inset: auto -6% -7% 5%;
+      height: 28%;
+      border-radius: 50%;
+      background: #58372280;
+      filter: blur(clamp(3px, 1vw, 10px));
+      content: '';
+    }
+    .local-clock svg { display: block; width: 100%; height: auto; }
+    @media (max-width: 600px) {
+      .ride-scene { padding-bottom: 38px; }
+      .desk-vignette { width: max(108px, 20%); }
+    }
   </style>
 </head>
 <body>
-<main>
+<main class="ride-scene">
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 640" role="img" aria-labelledby="pelican-title pelican-description">
   <title id="pelican-title">鹈鹕骑自行车</title>
   <desc id="pelican-description">镜头跟随一只骑珊瑚红自行车的白鹈鹕。远处的云和海岬缓缓移过，近处的草丛掠过画面。</desc>
@@ -248,9 +316,85 @@
     </g>
   </g>
 </svg>
+<div class="desk-vignette">
+<div class="desk" aria-hidden="true">
+  <span class="desk-leg"></span>
+  <span class="desk-leg"></span>
+</div>
+<time id="local-clock" class="local-clock" hidden>
+  <svg viewBox="0 0 250 94" aria-hidden="true">
+    <defs>
+      <linearGradient id="clock-case" x2="20%" y2="100%">
+        <stop offset="0" stop-color="#85826e"/>
+        <stop offset=".12" stop-color="#555648"/>
+        <stop offset=".72" stop-color="#343b32"/>
+        <stop offset="1" stop-color="#202a26"/>
+      </linearGradient>
+      <linearGradient id="clock-screen" x2="25%" y2="100%">
+        <stop offset="0" stop-color="#929b72"/>
+        <stop offset=".22" stop-color="#c3caa1"/>
+        <stop offset=".81" stop-color="#adba8d"/>
+        <stop offset="1" stop-color="#8f9b72"/>
+      </linearGradient>
+      <linearGradient id="clock-glare" x2="12%" y2="100%">
+        <stop offset="0" stop-color="#fff8d4" stop-opacity=".28"/>
+        <stop offset="1" stop-color="#fff8d4" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <rect x="1" y="1" width="248" height="92" rx="13" fill="url(#clock-case)" stroke="#252b25"/>
+    <rect x="3.5" y="3.5" width="243" height="87" rx="11" fill="none" stroke="#f5e7bf" stroke-opacity=".23"/>
+    <rect x="11" y="11" width="228" height="71" rx="8" fill="#202a23" stroke="#8a886c" stroke-opacity=".65"/>
+    <rect x="15" y="15" width="220" height="63" rx="5" fill="url(#clock-screen)" stroke="#181f1a"/>
+    <path d="M21 17h208q4 0 4 4v7c-70-10-137 7-216 2v-9q0-4 4-4Z" fill="url(#clock-glare)"/>
+    <g fill="#283428">
+      <g transform="translate(25 28)"><path class="lcd-ghost" opacity=".10"/><path class="lcd-digit"/></g>
+      <g transform="translate(57 28)"><path class="lcd-ghost" opacity=".10"/><path class="lcd-digit"/></g>
+      <g transform="translate(98 28)"><path class="lcd-ghost" opacity=".10"/><path class="lcd-digit"/></g>
+      <g transform="translate(130 28)"><path class="lcd-ghost" opacity=".10"/><path class="lcd-digit"/></g>
+      <g transform="translate(171 28)"><path class="lcd-ghost" opacity=".10"/><path class="lcd-digit"/></g>
+      <g transform="translate(203 28)"><path class="lcd-ghost" opacity=".10"/><path class="lcd-digit"/></g>
+      <path d="M87 39h5v5h-5Zm0 11h5v5h-5Zm73-11h5v5h-5Zm0 11h5v5h-5Z"/>
+    </g>
+  </svg>
+</time>
+</div>
 </main>
 <audio id="background-music" autoplay loop src="./game_bk.mp3"></audio>
 <script>
+  const clock = document.querySelector('#local-clock');
+  const clockDigits = clock.querySelectorAll('.lcd-digit');
+  const segments = {
+    a: 'M4 0H20L22 2.5L20 5H4L2 2.5Z',
+    b: 'M20.5 6L23 3.5L25 6V16L22.5 18.5L20.5 16Z',
+    c: 'M20.5 22L22.5 19.5L25 22V32L23 34.5L20.5 32Z',
+    d: 'M4 33H20L22 35.5L20 38H4L2 35.5Z',
+    e: 'M0 22L2.5 19.5L4.5 22V32L2 34.5L0 32Z',
+    f: 'M0 6L2 3.5L4.5 6V16L2.5 18.5L0 16Z',
+    g: 'M5 16.5H19L21.5 19L19 21.5H5L2.5 19Z',
+  };
+  const digitPaths = [
+    'abcdef', 'bc', 'abdeg', 'abcdg', 'bcfg',
+    'acdfg', 'acdefg', 'abc', 'abcdefg', 'abcdfg',
+  ].map(digit => Array.from(digit, segment => segments[segment]).join(' '));
+
+  clock.querySelectorAll('.lcd-ghost').forEach(ghost => ghost.setAttribute('d', digitPaths[8]));
+  const clockFormat = new Intl.DateTimeFormat('zh-CN', {
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
+  });
+
+  function updateClock() {
+    const now = new Date();
+    const time = clockFormat.format(now);
+    const digits = time.replaceAll(':', '');
+    clockDigits.forEach((digit, index) => digit.setAttribute('d', digitPaths[digits[index]]));
+    clock.dateTime = time;
+    clock.setAttribute('aria-label', `当前时间 ${time}`);
+    window.setTimeout(updateClock, 1000 - now.getMilliseconds());
+  }
+
+  updateClock();
+  clock.hidden = false;
+
   const music = document.querySelector('#background-music');
   function startMusic() {
     music.play().catch(() => {});
@@ -260,6 +404,111 @@
     document.removeEventListener('click', startMusic);
   }, { once: true });
   startMusic();
+</script>
+<script>
+  function startChangingCoast() {
+    const svg = document.querySelector('.ride-scene > svg');
+    const tileWidth = 1000;
+    const layers = [
+      {
+        selector: '.sky-drift', speed: 18, count: 5, elevation: [93, 221], size: [.62, 1.13],
+        colors: ['#fff8e5', '#f8f1dc', '#f1e9d5'],
+        details: [
+          [158, '<path fill="currentColor" opacity=".82" d="M0 0q21-14 45-10 33-31 69-10 24-1 44 15Q84 13 0 0Z"/>'],
+          [117, '<path fill="currentColor" opacity=".72" d="M0 0q25-15 49-14 23-18 44-5 13 2 24 12Q68 6 0 0Z"/>'],
+          [72, '<path fill="none" stroke="#476967" stroke-width="2.6" stroke-linecap="round" d="M0 0q12-8 23 2 8-12 21-13m-6 27q9-5 16 2 7-8 18-8"/>'],
+        ],
+      },
+      {
+        selector: '.headland-drift', speed: 28, count: 3, elevation: [359, 365], size: [.76, 1.18],
+        colors: ['#7ba196', '#69978c', '#8eaa97'],
+        details: [
+          [289, '<path fill="currentColor" d="M0 0q42-23 83-28 35-4 44-28 19-32 54-20 31 13 56 20 30 9 52 56Z"/><path fill="#d1d5b2" opacity=".34" d="M85-26q30-6 42-30 19-32 54-20 17 7 37 14-35-6-52 5-31 29-81 31Z"/>'],
+          [256, '<path fill="currentColor" d="M0 0q37-42 88-49 27-4 45-14 25-19 59 4 21 17 36 18 14 8 28 41Z"/><path fill="#dae0b9" opacity=".27" d="M54-38q29-13 50-15 15-4 29-10 22-16 45-1-22-4-40 11-37 17-84 15Z"/>'],
+        ],
+      },
+      {
+        selector: '.tide-drift', speed: 48, count: 8, elevation: [369, 431], size: [.66, 1.08],
+        colors: ['#f2efd5', '#f5dfb0', '#e5e9cc'],
+        details: [
+          [99, '<path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" opacity=".8" d="M0 0q49-7 99-2M22 11l34-2"/>'],
+          [71, '<path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" opacity=".64" d="M0 0q27-4 71-2m-37 9 27-1"/>'],
+          [42, '<path fill="currentColor" d="M22-38 5-9h17Zm4 7v22h13Z"/><path fill="#72554c" d="M0-5h42l-8 5H8Z"/><path d="M24-40v35" stroke="#51625c" stroke-width="1.4"/>'],
+        ],
+      },
+      {
+        selector: '.grass-drift', speed: 141, count: 6, elevation: [563, 625], size: [.57, 1.12],
+        colors: ['#778967', '#929364', '#8d9070'],
+        details: [
+          [65, '<path fill="currentColor" opacity=".28" d="M0 0q26-11 59-6L65-1Q39 7 0 0Z"/><path stroke="currentColor" fill="none" stroke-width="3" stroke-linecap="round" d="M30-2q-4-18-14-26m15 26q1-23 16-34M32-3q13-14 24-15"/>'],
+          [62, '<path fill="#a48264" d="M0 0q6-8 15-7 7 1 11 7Zm36 0q2-14 13-14 6 2 13 14Z"/><path fill="#d5ae82" d="M39-5q4-10 11-8l6 4Z"/>'],
+          [65, '<path fill="none" stroke="#9d734e" stroke-width="3" stroke-linecap="round" d="M0 0q24 4 65-3m-27 3 13-10m-28 12-10-6"/>'],
+        ],
+      },
+      {
+        selector: '.road-motion', speed: 178, count: 12, elevation: [530, 630], size: [.5, 1.02],
+        colors: ['#b6875c', '#bd956f', '#b99369'],
+        details: [[49, '<path d="M0 0q27-3 49-1" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>']],
+      },
+    ];
+
+    const randomRange = ([min, max]) => min + Math.random() * (max - min);
+    const pick = items => items[Math.floor(Math.random() * items.length)];
+    const group = () => document.createElementNS(svg.namespaceURI, 'g');
+
+    function makeTile(layer) {
+      const tile = group();
+      const spacing = tileWidth / layer.count;
+      for (let index = 0; index < layer.count; index++) {
+        const [width, drawing] = pick(layer.details);
+        const x = index * spacing + randomRange([7, spacing * .55]);
+        const y = randomRange(layer.elevation);
+        const scale = Math.min(randomRange(layer.size), (tileWidth - x - 4) / width);
+        const detail = group();
+        detail.setAttribute('transform', `translate(${x} ${y}) scale(${scale})`);
+        detail.style.color = pick(layer.colors);
+        detail.innerHTML = drawing;
+        tile.append(detail);
+      }
+      return tile;
+    }
+
+    for (const layer of layers) {
+      layer.element = svg.querySelector(layer.selector);
+      layer.track = group();
+      layer.offset = 0;
+      const next = makeTile(layer);
+      next.setAttribute('transform', `translate(${tileWidth} 0)`);
+      layer.track.append(makeTile(layer), next);
+      layer.element.style.animation = 'none';
+      layer.element.replaceChildren(layer.track);
+    }
+
+    let previous;
+    function moveCoast(timestamp) {
+      // Let the scene resume smoothly after the tab was hidden.
+      const elapsed = Math.min((timestamp - (previous ?? timestamp)) / 1000, .1);
+      previous = timestamp;
+      for (const layer of layers) {
+        layer.offset += elapsed * layer.speed;
+        if (layer.offset >= tileWidth) {
+          // The first tile has left the frame. Keep the next one in place and generate beyond it.
+          layer.offset -= tileWidth;
+          layer.track.firstElementChild.remove();
+          layer.track.firstElementChild.removeAttribute('transform');
+          const next = makeTile(layer);
+          next.setAttribute('transform', `translate(${tileWidth} 0)`);
+          layer.track.append(next);
+        }
+        layer.track.setAttribute('transform', `translate(${-layer.offset} 0)`);
+      }
+      window.requestAnimationFrame(moveCoast);
+    }
+
+    window.requestAnimationFrame(moveCoast);
+  }
+
+  startChangingCoast();
 </script>
 </body>
 </html>
