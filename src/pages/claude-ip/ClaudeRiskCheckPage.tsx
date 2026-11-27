@@ -1835,6 +1835,10 @@ export default function ClaudeRiskCheckPage() {
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [checkedAt, setCheckedAt] = useState<Date | null>(null);
   const [cardFailed, setCardFailed] = useState(false);
+  // The IPPure embed only mounts after the user expands <details>: collapsed
+  // details still gives the img a layout box (content-visibility:hidden), so
+  // loading="lazy" alone cannot defer the third-party request.
+  const [ippureOpen, setIppureOpen] = useState(false);
   // KYC self-check modal (opened from the hero entry): an in-place overlay
   // instead of an anchor jump, so the user never scrolls past the checks.
   const [kycModalOpen, setKycModalOpen] = useState(false);
@@ -2259,61 +2263,89 @@ export default function ClaudeRiskCheckPage() {
               {/* Dual CTA, always both buttons; primary swaps by tier:
                   score < 60 pushes home-IP guide, otherwise recharge
                   (60+ is good enough to buy, per conversion tuning).
-                  Two-line buttons: small status line + value-proposition line. */}
+                  Two-line buttons: small status line + action line. The arrow
+                  sits in a circular badge (plain "→" glyphs did not read as
+                  clickable), and each line leads with a verb so the pair
+                  reads as recommendations rather than decoration. */}
               {score !== null && (
-                <div className="mt-3 flex flex-wrap items-stretch gap-2.5">
-                  {score < 60 ? (
-                    <>
-                      <a
-                        href="/blog/claude-home-ip-setup-guide"
-                        className="group flex flex-col justify-center rounded-xl bg-hyper-orange px-5 py-2 text-white shadow-lg shadow-hyper-orange/30 transition hover:opacity-90"
-                      >
-                        <span className="text-[11px] font-semibold opacity-85">分数低不一定是 IP，先对症解决</span>
-                        <span className="whitespace-nowrap text-sm font-black leading-snug">
-                          修复风险项，再上号更稳
-                          <span aria-hidden className="ml-1.5 inline-block transition-transform group-hover:translate-x-0.5">→</span>
-                        </span>
-                      </a>
-                      <a
-                        href="/claude-code"
-                        className="group flex flex-col justify-center rounded-xl border-2 border-slate-300 bg-slate-50 px-4 py-2 transition hover:border-slate-400 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800/60 dark:hover:border-slate-500 dark:hover:bg-slate-800"
-                      >
-                        <span className="text-[11px] font-semibold text-slate-400">修好环境再来</span>
-                        <span className="whitespace-nowrap text-sm font-bold leading-snug text-slate-600 dark:text-slate-300">
-                          安全代充 · 可开发票
-                          <span aria-hidden className="ml-1.5 inline-block text-hyper-orange transition-transform group-hover:translate-x-0.5">→</span>
-                        </span>
-                      </a>
-                    </>
-                  ) : (
-                    <>
-                      <a
-                        href="/claude-code"
-                        className="group flex flex-col justify-center rounded-xl bg-hyper-orange px-5 py-2 text-white shadow-lg shadow-hyper-orange/30 transition hover:opacity-90"
-                      >
-                        <span className="text-[11px] font-semibold opacity-85">
-                          {score >= 80 ? '出口纯净，放心上号' : '出口基本达标，可以尝试上号'}
-                        </span>
-                        <span className="text-sm font-black leading-snug whitespace-nowrap">
-                          安全代充 · 可开发票
-                          <span aria-hidden className="ml-1.5 inline-block transition-transform group-hover:translate-x-0.5">→</span>
-                        </span>
-                      </a>
-                      <a
-                        href="/blog/claude-home-ip-setup-guide"
-                        className="group flex flex-col justify-center rounded-xl border-2 border-slate-300 bg-slate-50 px-4 py-2 transition hover:border-slate-400 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800/60 dark:hover:border-slate-500 dark:hover:bg-slate-800"
-                      >
-                        <span className="text-[11px] font-semibold text-slate-400">想要更稳的出口 · Webshare</span>
-                        <span className="whitespace-nowrap text-sm font-bold leading-snug text-slate-600 dark:text-slate-300">
-                          住宅 IP 低至 $2/月
-                          <span aria-hidden className="ml-1.5 inline-block text-hyper-orange transition-transform group-hover:translate-x-0.5">→</span>
-                        </span>
-                      </a>
-                    </>
-                  )}
+                <div className="mt-3">
+                  <p className="text-[11px] font-black uppercase tracking-widest text-hyper-orange">
+                    为你推荐
+                  </p>
+                  <div className="mt-1.5 flex flex-wrap items-stretch gap-2.5">
+                    {score < 60 ? (
+                      <>
+                        <a
+                          href="/blog/claude-home-ip-setup-guide"
+                          className="group flex flex-col justify-center rounded-xl border-2 border-transparent bg-hyper-orange px-5 py-2 text-white shadow-lg shadow-hyper-orange/30 transition hover:-translate-y-0.5 hover:shadow-xl hover:shadow-hyper-orange/40"
+                        >
+                          <span className="text-[11px] font-semibold opacity-85">分数低不一定是 IP，先对症解决</span>
+                          <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-black leading-snug">
+                            打开修复指南，逐项解决
+                            <span
+                              aria-hidden
+                              className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/25 text-xs transition group-hover:translate-x-1 group-hover:bg-white/40"
+                            >
+                              →
+                            </span>
+                          </span>
+                        </a>
+                        <a
+                          href="/claude-code"
+                          className="group flex flex-col justify-center rounded-xl border-2 border-hyper-orange/35 bg-hyper-orange/5 px-4 py-2 transition hover:-translate-y-0.5 hover:border-hyper-orange/60 hover:bg-hyper-orange/10 hover:shadow-md hover:shadow-hyper-orange/20 dark:border-hyper-orange/40 dark:bg-hyper-orange/10 dark:hover:border-hyper-orange/60 dark:hover:bg-hyper-orange/15"
+                        >
+                          <span className="text-[11px] font-semibold text-hyper-orange/70">不想折腾环境？</span>
+                          <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-bold leading-snug text-hyper-orange">
+                            直接代充 · 可开发票
+                            <span
+                              aria-hidden
+                              className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-hyper-orange/15 text-xs transition group-hover:translate-x-1 group-hover:bg-hyper-orange/25"
+                            >
+                              →
+                            </span>
+                          </span>
+                        </a>
+                      </>
+                    ) : (
+                      <>
+                        <a
+                          href="/claude-code"
+                          className="group flex flex-col justify-center rounded-xl border-2 border-transparent bg-hyper-orange px-5 py-2 text-white shadow-lg shadow-hyper-orange/30 transition hover:-translate-y-0.5 hover:shadow-xl hover:shadow-hyper-orange/40"
+                        >
+                          <span className="text-[11px] font-semibold opacity-85">
+                            {score >= 80 ? '出口纯净，放心上号' : '出口基本达标，可以尝试上号'}
+                          </span>
+                          <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-black leading-snug">
+                            立即代充 · 可开发票
+                            <span
+                              aria-hidden
+                              className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/25 text-xs transition group-hover:translate-x-1 group-hover:bg-white/40"
+                            >
+                              →
+                            </span>
+                          </span>
+                        </a>
+                        <a
+                          href="/blog/claude-home-ip-setup-guide"
+                          className="group flex flex-col justify-center rounded-xl border-2 border-hyper-orange/35 bg-hyper-orange/5 px-4 py-2 transition hover:-translate-y-0.5 hover:border-hyper-orange/60 hover:bg-hyper-orange/10 hover:shadow-md hover:shadow-hyper-orange/20 dark:border-hyper-orange/40 dark:bg-hyper-orange/10 dark:hover:border-hyper-orange/60 dark:hover:bg-hyper-orange/15"
+                        >
+                          <span className="text-[11px] font-semibold text-hyper-orange/70">进阶推荐：独享住宅 IP</span>
+                          <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-bold leading-snug text-hyper-orange">
+                            Webshare · 低至 $2/月
+                            <span
+                              aria-hidden
+                              className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-hyper-orange/15 text-xs transition group-hover:translate-x-1 group-hover:bg-hyper-orange/25"
+                            >
+                              →
+                            </span>
+                          </span>
+                        </a>
+                      </>
+                    )}
+                  </div>
                 </div>
               )}
-              <p className="mt-2 text-xs text-slate-400 dark:text-slate-500">
+              <p className="mt-2 text-balance text-xs text-slate-400 dark:text-slate-500">
                 估算值，仅供参考，以 Claude 实际风控为准
               </p>
             </div>
@@ -2814,34 +2846,47 @@ export default function ClaudeRiskCheckPage() {
         {/* ===== Affiliate / third-party reference cards: moved to the bottom,
               out of the decision path (per conversion layout tuning) ===== */}
         <div className="grid gap-4 lg:grid-cols-2">
-          {/* IPPure visitor card: third-party reference, official embed */}
+          {/* IPPure visitor card: third-party reference, official embed.
+              Collapsed by default — the raw card is visually loud and fires a
+              third-party image request, so reveal it only on demand. */}
           <DashCard title="IPPure 系数（第三方参考）" accent="bg-sky-500">
-            <p className="mb-3 text-xs leading-relaxed text-slate-400 dark:text-slate-500">
-              由 IPPure 官方卡片提供，测的是浏览器访问 ippure.com 的线路；卡片上的 IP 与 Claude
-              出口不同时，说明两者走了不同的分流规则，以 Claude 出口为准。
+            <p className="text-xs leading-relaxed text-slate-400 dark:text-slate-500">
+              测的是浏览器访问 ippure.com 的线路；卡片上的 IP 与 Claude 出口不同，说明两者走了不同的分流规则，以 Claude 出口为准。
             </p>
             {hideIp ? (
               // The card prints the full IP, which the hide-IP toggle cannot mask.
-              <p className="text-sm text-slate-400">卡片含完整 IP，已随「隐藏 IP」隐藏。</p>
+              <p className="mt-3 text-sm text-slate-400">卡片含完整 IP，已随「隐藏 IP」隐藏。</p>
             ) : !checkedAt ? (
               // Only loaded once checks run, so the prerendered HTML never fetches it.
               <Pending />
             ) : cardFailed ? (
               <Failed />
             ) : (
-              <a href="https://ippure.com" target="_blank" rel="noreferrer" className="block">
-                {/* ?r= busts the in-page image cache so a re-check reloads the card. */}
-                <img
-                  src={`https://my.ippure.com/v1/card?r=${checkedAt.getTime()}`}
-                  alt="访客IP信息卡片"
-                  title="点击查看IP信息"
-                  width={720}
-                  height={340}
-                  loading="lazy"
-                  onError={() => setCardFailed(true)}
-                  className="h-auto w-full rounded-xl"
-                />
-              </a>
+              <details
+                className="group/ippure mt-3"
+                onToggle={(e) => setIppureOpen(e.currentTarget.open)}
+              >
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl border-2 border-slate-300 bg-slate-50 px-4 py-2 transition hover:border-slate-400 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800/60 dark:hover:border-slate-500 dark:hover:bg-slate-800 [&::-webkit-details-marker]:hidden">
+                  <span className="text-sm font-bold text-slate-600 dark:text-slate-300">展开 IPPure 官方卡片（含完整 IP）</span>
+                  <span className="font-mono text-lg text-hyper-orange transition group-open/ippure:rotate-45">＋</span>
+                </summary>
+                {/* ?r= busts the in-page image cache so a re-check reloads the card.
+                    The img mounts only while ippureOpen, so no request goes out
+                    while the details element stays collapsed. */}
+                {ippureOpen && (
+                  <a href="https://ippure.com" target="_blank" rel="noreferrer" className="mt-3 block">
+                    <img
+                      src={`https://my.ippure.com/v1/card?r=${checkedAt.getTime()}`}
+                      alt="访客IP信息卡片"
+                      title="点击查看IP信息"
+                      width={720}
+                      height={340}
+                      onError={() => setCardFailed(true)}
+                      className="h-auto w-full rounded-xl"
+                    />
+                  </a>
+                )}
+              </details>
             )}
           </DashCard>
 
