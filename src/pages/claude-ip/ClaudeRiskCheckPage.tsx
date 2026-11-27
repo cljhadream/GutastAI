@@ -1835,10 +1835,6 @@ export default function ClaudeRiskCheckPage() {
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [checkedAt, setCheckedAt] = useState<Date | null>(null);
   const [cardFailed, setCardFailed] = useState(false);
-  // The IPPure embed only mounts after the user expands <details>: collapsed
-  // details still gives the img a layout box (content-visibility:hidden), so
-  // loading="lazy" alone cannot defer the third-party request.
-  const [ippureOpen, setIppureOpen] = useState(false);
   // KYC self-check modal (opened from the hero entry): an in-place overlay
   // instead of an anchor jump, so the user never scrolls past the checks.
   const [kycModalOpen, setKycModalOpen] = useState(false);
@@ -2178,18 +2174,18 @@ export default function ClaudeRiskCheckPage() {
       </section>
 
       <div className="mx-auto max-w-4xl space-y-6 px-6 pb-16">
-        {/* ================= Dashboard grid (rows 1-2): six cards, one glance ================= */}
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {/* -- Card 1: trust score -- */}
-          <DashCard title="Claude AI 信任评分" accent="bg-hyper-orange">
-            {regionSupported === false && (
-              <p className="mb-3 rounded-xl bg-red-500/10 px-3 py-2 text-xs font-bold text-red-600 dark:text-red-400">
-                当前出口不在 Claude 支持地区
-                {claudeLoc ? `（${regionName(claudeLoc) ?? claudeLoc}）` : ''}，评分已按最高风险处理。
-              </p>
-            )}
-
-            <div className="flex items-baseline gap-3">
+        {/* ===== Hero: trust score as the full-width header card. Three
+              zones on desktop (score | gauge + region | CTAs), stacked on
+              mobile; the overall check verdict (CoreChecksCard) follows
+              right below so both headline answers read first. ===== */}
+        <section className={CARD_CLS + ' lg:flex lg:items-center lg:gap-8'}>
+          {/* Zone 1: the headline score. */}
+          <div className="shrink-0">
+            <h2 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+              <span className="h-3 w-1 rounded-full bg-hyper-orange" aria-hidden="true" />
+              Claude AI 信任评分
+            </h2>
+            <div className="mt-2 flex items-baseline gap-3">
               {claudeTrace.phase === 'pending' ? (
                 <span className="text-2xl font-black">
                   <Pending />
@@ -2205,7 +2201,7 @@ export default function ClaudeRiskCheckPage() {
               ) : (
                 <>
                   <span
-                    className={`text-5xl font-black ${
+                    className={`text-7xl font-black leading-none ${
                       score >= 80 ? 'text-emerald-500' : score >= 50 ? 'text-amber-500' : 'text-red-500'
                     }`}
                   >
@@ -2218,17 +2214,28 @@ export default function ClaudeRiskCheckPage() {
               )}
             </div>
             {score !== null && (
+              <p className="mt-2 text-sm font-semibold text-slate-600 dark:text-slate-300">
+                {score >= 95
+                  ? '该 IP 信誉极好'
+                  : score >= 80
+                    ? '该 IP 信誉良好'
+                    : score >= 50
+                      ? '该 IP 存在一定风险'
+                      : '该 IP 风险较高'}
+              </p>
+            )}
+          </div>
+
+          {/* Zone 2: risk gauge + supported region (the elastic middle). */}
+          <div className="mt-5 min-w-0 flex-1 lg:mt-0">
+            {regionSupported === false && (
+              <p className="mb-3 rounded-xl bg-red-500/10 px-3 py-2 text-xs font-bold text-red-600 dark:text-red-400">
+                当前出口不在 Claude 支持地区
+                {claudeLoc ? `（${regionName(claudeLoc) ?? claudeLoc}）` : ''}，评分已按最高风险处理。
+              </p>
+            )}
+            {score !== null && (
               <>
-                {/* One-line verdict under the score. */}
-                <p className="mb-3 mt-1 text-sm font-semibold text-slate-600 dark:text-slate-300">
-                  {score >= 95
-                    ? '该 IP 信誉极好'
-                    : score >= 80
-                      ? '该 IP 信誉良好'
-                      : score >= 50
-                        ? '该 IP 存在一定风险'
-                        : '该 IP 风险较高'}
-                </p>
                 {/* Gradient risk gauge: red (0, risky) to green (100, trusted). */}
                 <div>
                   <div className="relative h-2.5 rounded-full bg-gradient-to-r from-red-500 via-amber-400 to-emerald-500">
@@ -2245,8 +2252,7 @@ export default function ClaudeRiskCheckPage() {
                 </div>
               </>
             )}
-
-            <div className="mt-auto pt-2">
+            <div className="mt-1">
               <Row
                 label="Claude 支持地区"
                 tip="出口 IP 所在地必须在 Claude 支持列表内（香港不在支持范围），否则评分按最高风险处理"
@@ -2259,6 +2265,11 @@ export default function ClaudeRiskCheckPage() {
                   <Badge tone="bad">不支持</Badge>
                 )}
               </Row>
+            </div>
+          </div>
+
+          {/* Zone 3: the recommendation CTAs. */}
+          <div className="mt-5 shrink-0 lg:mt-0 lg:w-72">
 
               {/* Dual CTA, always both buttons; primary swaps by tier:
                   score < 60 pushes home-IP guide, otherwise recharge
@@ -2268,11 +2279,11 @@ export default function ClaudeRiskCheckPage() {
                   clickable), and each line leads with a verb so the pair
                   reads as recommendations rather than decoration. */}
               {score !== null && (
-                <div className="mt-3">
+                <div>
                   <p className="text-[11px] font-black uppercase tracking-widest text-hyper-orange">
                     为你推荐
                   </p>
-                  <div className="mt-1.5 flex flex-wrap items-stretch gap-2.5">
+                  <div className="mt-1.5 flex flex-col items-stretch gap-2.5">
                     {score < 60 ? (
                       <>
                         <a
@@ -2348,9 +2359,15 @@ export default function ClaudeRiskCheckPage() {
               <p className="mt-2 text-balance text-xs text-slate-400 dark:text-slate-500">
                 估算值，仅供参考，以 Claude 实际风控为准
               </p>
-            </div>
-          </DashCard>
+          </div>
+        </section>
 
+        {/* ================= Core checks summary right under the hero, so
+              both headline answers (score + overall verdict) read first ================= */}
+        <CoreChecksCard checks={checks} checkedAt={checkedAt} onRecheck={runChecks} />
+
+        {/* ================= Detail grid: supporting cards, one glance ================= */}
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {/* -- Card 2: exit attributes -- */}
           <DashCard title="Claude AI 出口属性" accent="bg-hyper-indigo">
             {claudeTrace.phase === 'failed' && (
@@ -2840,53 +2857,50 @@ export default function ClaudeRiskCheckPage() {
           </DashCard>
         </div>
 
-        {/* ================= Core checks: dense two-column grid ================= */}
-        <CoreChecksCard checks={checks} checkedAt={checkedAt} onRecheck={runChecks} />
-
         {/* ===== Affiliate / third-party reference cards: moved to the bottom,
               out of the decision path (per conversion layout tuning) ===== */}
         <div className="grid gap-4 lg:grid-cols-2">
-          {/* IPPure visitor card: third-party reference, official embed.
-              Collapsed by default — the raw card is visually loud and fires a
-              third-party image request, so reveal it only on demand. */}
-          <DashCard title="IPPure 系数（第三方参考）" accent="bg-sky-500">
-            <p className="text-xs leading-relaxed text-slate-400 dark:text-slate-500">
-              测的是浏览器访问 ippure.com 的线路；卡片上的 IP 与 Claude 出口不同，说明两者走了不同的分流规则，以 Claude 出口为准。
+          {/* IPPure reference: only the official card's "risk score + labels"
+              band is shown. The image is loaded by the visitor's browser (so
+              IPPure still measures the browser's own line, same semantics as
+              before), then CSS-cropped to the y 230-310 band of the 720x340
+              card — which contains exactly the IP风险系数 and IP标签 rows and
+              never the IP / ASN / location fields, so it is safe to show even
+              with the hide-IP toggle on. A server-side proxy is not viable:
+              IPPure measures the caller's IP and ignores spoofing headers,
+              so proxying would report the Cloudflare edge IP instead. */}
+          <DashCard title="IPPure 系数与标签（第三方参考）" accent="bg-sky-500">
+            <p className="text-xs leading-relaxed text-balance text-slate-400 dark:text-slate-500">
+              数据来自 IPPure（ippure.com）实时查询，仅展示这两项；测的是浏览器线路，与 Claude
+              出口可能不同，以 Claude 出口为准。
             </p>
-            {hideIp ? (
-              // The card prints the full IP, which the hide-IP toggle cannot mask.
-              <p className="mt-3 text-sm text-slate-400">卡片含完整 IP，已随「隐藏 IP」隐藏。</p>
-            ) : !checkedAt ? (
+            {!checkedAt ? (
               // Only loaded once checks run, so the prerendered HTML never fetches it.
               <Pending />
             ) : cardFailed ? (
               <Failed />
             ) : (
-              <details
-                className="group/ippure mt-3"
-                onToggle={(e) => setIppureOpen(e.currentTarget.open)}
+              // ?r= busts the in-page image cache so a re-check reloads the card.
+              // The crop window (aspect 720:80) reveals the card band y 230-310;
+              // negative margin-top (-230/720 of the width) slides the card up.
+              <a
+                href="https://ippure.com"
+                target="_blank"
+                rel="noreferrer"
+                title="数据来源：ippure.com"
+                className="mt-3 block overflow-hidden rounded-xl"
+                style={{ aspectRatio: '720 / 80' }}
               >
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl border-2 border-slate-300 bg-slate-50 px-4 py-2 transition hover:border-slate-400 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800/60 dark:hover:border-slate-500 dark:hover:bg-slate-800 [&::-webkit-details-marker]:hidden">
-                  <span className="text-sm font-bold text-slate-600 dark:text-slate-300">展开 IPPure 官方卡片（含完整 IP）</span>
-                  <span className="font-mono text-lg text-hyper-orange transition group-open/ippure:rotate-45">＋</span>
-                </summary>
-                {/* ?r= busts the in-page image cache so a re-check reloads the card.
-                    The img mounts only while ippureOpen, so no request goes out
-                    while the details element stays collapsed. */}
-                {ippureOpen && (
-                  <a href="https://ippure.com" target="_blank" rel="noreferrer" className="mt-3 block">
-                    <img
-                      src={`https://my.ippure.com/v1/card?r=${checkedAt.getTime()}`}
-                      alt="访客IP信息卡片"
-                      title="点击查看IP信息"
-                      width={720}
-                      height={340}
-                      onError={() => setCardFailed(true)}
-                      className="h-auto w-full rounded-xl"
-                    />
-                  </a>
-                )}
-              </details>
+                <img
+                  src={`https://my.ippure.com/v1/card?r=${checkedAt.getTime()}`}
+                  alt="IPPure 返回的 IP 风险系数与 IP 标签"
+                  width={720}
+                  height={340}
+                  onError={() => setCardFailed(true)}
+                  className="block h-auto w-full max-w-none"
+                  style={{ marginTop: '-31.94%' }}
+                />
+              </a>
             )}
           </DashCard>
 
