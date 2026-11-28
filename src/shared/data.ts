@@ -43,10 +43,10 @@ export const CHATGPT_PLANS: Plan[] = [
   {
     label: 'Daily Driver',
     name: 'Codex Plus',
-    price: 119,
+    price: 129,
     desc: '官方标配独立算力，自用账号直接升级，零密码接入，日常高频写代码与架构思考助手。',
     cta: '添加企微 · 办理 Plus',
-    service: 'Codex Plus（¥119/月）',
+    service: 'Codex Plus（¥129/月）',
   },
   {
     label: 'Heavy Computing',

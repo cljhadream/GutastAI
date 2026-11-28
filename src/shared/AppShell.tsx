@@ -539,7 +539,7 @@ export default function AppShell({ children, currentPage }: AppShellProps) {
               className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-wechat to-wechat-dark py-3.5 text-sm font-extrabold text-white shadow-glow-wechat active:scale-95"
             >
               <WechatIcon className="h-5 w-5" />
-              {cleanupGuide ? "联系 KYC 客服" : "微信扫码 · ¥119 起办理"}
+              {cleanupGuide ? "联系 KYC 客服" : "微信扫码 · ¥129 起办理"}
               <span className="rounded-md bg-black/20 px-2 py-0.5 font-mono text-[11px] font-medium opacity-90">{cleanupGuide ? "企业微信" : "无需密码 · 几分钟到账"}</span>
             </button>
           </div>
