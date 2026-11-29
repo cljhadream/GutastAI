@@ -175,30 +175,31 @@
         <li><strong>Clash Verge Rev</strong>（Windows 示例）：先把现有订阅导入，选一个能正常打开网页的节点——它就是后面链式代理的入口。完全没有可用线路的，先去解决网络准备，再回来继续。</li>
         <li><strong>Webshare 账号</strong>：<a href="https://www.webshare.io/?referral_code=r382aur0jyca" rel="nofollow sponsored noopener" target="_blank">通过邀请链接注册</a>（我们的推荐码，对你注册无任何加价），有 Google 账号可以直接 Google 登录，也可以邮箱注册（填资料、过邮箱验证）。已有账号直接登录。</li>
       </ul>
-      <p>登录后进入控制台，左侧能看到产品菜单。认准 <strong>Static Residential（静态住宅）</strong>这一项——<strong>不要选 Rotating Residential（轮换住宅）</strong>，后者 IP 会变，注册账号要的是固定出口。点 Buy Now 进入购买页。</p>
+      <p>登录后进入控制台，左侧能看到产品菜单。认准 <strong>Static Residential（静态住宅）</strong>这一项——<strong>不要选 Rotating Residential（轮换住宅）</strong>，后者 IP 会变，注册账号要的是固定出口。点左栏的 <strong>Static Residential</strong> 会先进入套餐选择页（Select Plans，三张卡片：Proxy Server / Static Residential / Rotating Residential），在 Static Residential 卡片上点 <strong>Add Plan</strong> 才进入购买配置页。</p>
       <div class="note">
-        <strong>配图点位①</strong>：Webshare 控制台左侧产品菜单截图，红框标出 Static Residential 入口（遮挡账号邮箱）。
+        <strong>配图点位①</strong>：Webshare 控制台左侧产品菜单截图，红框标出 Static Residential 入口；再配一张点进去后的 Select Plans 套餐选择页，红框标出 Static Residential 卡片上的 Add Plan 按钮（遮挡账号邮箱）。
       </div>
 
       <h2><span class="stepnum">第 2 步</span>选套餐：1 个 IP、250GB、United States</h2>
-      <p>购买页默认勾的是 1000 个 IP 的大套餐，<strong>先别急着付款</strong>，按下面顺序改：</p>
+      <p>购买配置页默认给的是 <strong>Shared 档 + 数百个 IP（IP 数量滑块默认 400）</strong>的大套餐，右下角 Pay today 约 $60/月，<strong>先别急着付款</strong>，按下面顺序改：</p>
       <ol>
-        <li><strong>选档位</strong>：Private（有限共享，示例价约 $1.50/月/IP）适合先试水；Dedicated（独享，示例价约 $3.50/月/IP）适合长期主力。价格以官网实时页面为准。</li>
-        <li><strong>数量改 1</strong>：IP 数量点 Custom，填 <code>1</code>，点旁边的 Save。看右侧 Summary 确认只剩 1 个 IP 再继续。</li>
+        <li><strong>选档位</strong>：默认选中的是 <strong>Shared</strong>，先手动切到 <strong>Private</strong>（页面标注 Shared with 1-2 users，1 个 IP + 250GB 实测约 $1.50/月）适合先试水；<strong>Dedicated</strong>（独享）适合长期主力。价格以官网实时页面为准。</li>
+        <li><strong>数量改 1</strong>：在 Number of proxies 滑块下方最右侧点 <strong>Enter a custom quantity</strong>（不是 Custom），输入框填 <code>1</code>，点 <strong>Save</strong>。看右侧 Summary 确认只剩 1 个 IP 再继续。（快捷数量按钮里没有 1，只能用自定义入口。）</li>
         <li><strong>流量</strong>：个人学习用选 <strong>250GB</strong> 档足够；跑任务多再上 1000GB。每改一项都看一眼 Summary 的总价。</li>
-        <li><strong>地区必选 United States</strong>：在 Country/Locations 里选美国。<strong>别留在 Random</strong>，随机地区对注册没有意义。</li>
-        <li><strong>加购项</strong>：<strong>High Concurrency 强烈建议勾上</strong>——不勾的话并发一超限就 429，网页间歇性打不开；High IP Reputation 预算允许就加，作用是筛选欺诈分更低的 IP（它是筛 IP 的，不是防封险）；High Priority Network 按实际需求选。</li>
+        <li><strong>地区必选 United States</strong>：在 <strong>Choose Proxy Locations</strong> 区块点 <strong>United States</strong> 右侧的 <strong>Add</strong>；添加成功后 <strong>Random locations proxies</strong> 会自动归 0。<strong>别留 Random</strong>，随机地区对注册没有意义。</li>
+        <li><strong>加购项</strong>：都在 <strong>Unlock Pro Capabilities</strong> 区。<strong>High Concurrency 强烈建议勾上</strong>——不勾的话并发一超限就 429，网页间歇性打不开（本套餐实测加购 +$0.56/月）；High IP Reputation 预算允许就加，作用是筛选欺诈分更低的 IP（它是筛 IP 的，不是防封险）；High Priority Network 按实际需求选。同区还有 Get 2x More Proxies 和 Recommended Plan Combination（搭配 Rotating Residential 的优惠组合），不需要就跳过。点右下角 Continue 后还会弹一个 <strong>Continue With Pro Capabilities</strong> 确认框，勾选不变再点一次 Continue 即可。</li>
       </ol>
+      <p>页面里还有一个 <strong>Replacements</strong> 区块，默认是 No Refreshes $0.00（套餐已含 10 次替换额度），不要额外勾选即可。</p>
       <p>已经买过但没勾 High Concurrency 的不用重买：去 <strong>Plans &amp; Pricing → 编辑当前套餐</strong>补加即可。</p>
       <div class="note">
-        <strong>配图点位②③</strong>：购买设置页（Custom 数量 1 + Save 位置）截图；加购项勾选区截图（遮挡订单金额也可保留，金额本身不敏感）。
+        <strong>配图点位②③</strong>：购买配置页截图（Enter a custom quantity 填 1 + Save 位置，右侧 Summary 显示 1 IP / 250GB / United States）；加购项勾选区截图（Unlock Pro Capabilities，High Concurrency 已勾选，可含右侧 Summary 总价）。金额本身不敏感。
       </div>
 
       <h2><span class="stepnum">第 3 步</span>拿代理四件套（必须同一行）</h2>
       <p>付款生效后，进入 <strong>Static Residential → Proxy List</strong>，先做两个确认：</p>
       <ul>
-        <li>Connection Method 选 <strong>Direct Connection</strong>（这是 Webshare 的产品选项，链式代理稍后在 Clash 里配，不影响）；</li>
-        <li>Authentication Method 选 <strong>Username/Password</strong>。</li>
+        <li>Connection Method 选 <strong>Direct Connection</strong>（这是 Webshare 的产品选项，链式代理稍后在 Clash 里配，不影响；实测默认已是 Direct Connection）；</li>
+        <li>Authentication Method 选 <strong>Username/Password</strong>（实测默认已是 Username/Password）。</li>
       </ul>
       <p>然后找到你那条美国代理记录，确认状态是 <strong>Working</strong>、Country 是 <strong>United States</strong>，从<strong>同一行</strong>抄下四件套：<strong>Proxy Address（IP）、Port（端口）、Username、Password</strong>。原样保存，注意大小写，别带多余空格。</p>
       <div class="warn">

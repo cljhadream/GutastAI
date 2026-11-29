@@ -13,7 +13,7 @@
 <li>（可选）IP 不满意就换。</li>
 </ol>
 <h2>二、选套餐：三个数字别买错</h2>
-<p>认准 <b>Static Residential</b>，别买成轮换住宅（IP 会变，注册要的是固定出口）。购买页默认勾的是 1000 个 IP 的大单，手动改这三处：<b>数量改 1</b>（点 Custom 填 1 再保存）、<b>流量选 250GB</b>（个人学习绰绰有余）、<b>地区必选 United States</b>（别留在 Random）。有 High Concurrency 加购的建议勾上——不勾，并发一超限就 429，网页间歇性打不开。</p>
+<p>认准 <b>Static Residential</b>，别买成轮换住宅（IP 会变，注册要的是固定出口）。点进左栏 Static Residential 后先进 Select Plans 页，点该卡片的 <b>Add Plan</b> 到购买配置页；默认给的是 Shared 档 + 数百个 IP 的大单，手动改这三处：<b>数量改 1</b>（点 Enter a custom quantity 填 1 再保存）、<b>流量选 250GB</b>（个人学习绰绰有余）、<b>地区必选 United States</b>（点 United States 右侧 Add，别留 Random）。有 High Concurrency 加购的建议勾上——不勾，并发一超限就 429，网页间歇性打不开。</p>
 <h2>三、四件套和节点链接</h2>
 <p>付款生效后进 Proxy List，把 <b>Connection 设为 Direct Connection、Authentication 设为 Username/Password</b>，然后从<b>同一行</b>抄下 IP、端口、用户名、密码——混了不同行的信息，就是认证失败 407 的头号原因。注意这是<b>代理凭据</b>，不是服务商的登录账密。</p>
 <p>四件套按模板拼成一条链接：<code>http://用户名:密码@代理IP:端口#节点名</code>。前缀保持 <code>http://</code> 别改成 https——HTTP 代理照样能跑 HTTPS 网站；用户名密码里有特殊字符的，要做 URL 编码，或者干脆在客户端里手填四件套，更稳。</p>
