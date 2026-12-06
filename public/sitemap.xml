@@ -67,7 +67,7 @@
        React nav linked to them). -->
   <url>
     <loc>https://www.gutast.com/blog</loc>
-    <lastmod>2026-11-11</lastmod>
+    <lastmod>2026-12-06</lastmod>
   </url>
   <!-- Blog articles: created 2026-10-13 (site launch). Update only the
        article actually revised. -->
@@ -180,5 +180,13 @@
   <url>
     <loc>https://www.gutast.com/codex-reset</loc>
     <lastmod>2026-12-03</lastmod>
+  </url>
+  <!-- Blog article: created 2026-12-06 (announces the /codex-reset tracker
+       page: what a reset is, the today-status banner, the latest-reset
+       detail, stats + 12-month activity calendar and the announcement list;
+       leads to /codex-reset and /chatgpt-plus). -->
+  <url>
+    <loc>https://www.gutast.com/blog/codex-reset-tracker-guide</loc>
+    <lastmod>2026-12-06</lastmod>
   </url>
 </urlset>

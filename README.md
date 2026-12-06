@@ -64,6 +64,7 @@ Gutast AI 的官方网站与内容矩阵，面向重度 AI Coding 使用者，�
 | Claude Code IPv6 连接问题排查 | [claude-code-ipv6-issue](https://www.gutast.com/blog/claude-code-ipv6-issue.html) |
 | Claude Code 时区风控自查 | [claude-code-timezone-risk-check](https://www.gutast.com/blog/claude-code-timezone-risk-check.html) |
 | Claude 网页版中文界面分析 | [claude-chinese-ui-analysis](https://www.gutast.com/blog/claude-chinese-ui-analysis.html) |
+| Codex 重置追踪上线（额度何时回血 / 历史统计） | [codex-reset-tracker-guide](https://www.gutast.com/blog/codex-reset-tracker-guide.html) |
 
 ## 产品落地页
 

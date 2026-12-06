@@ -91,11 +91,10 @@ const NAV_LINKS: { href: string; label: string; pulse?: boolean; primary?: boole
   { href: '/chatgpt-plus#video-section', label: 'ChatGPT 充值实录' },
   { href: '/chatgpt-plus#why-section', label: '防坑保障' },
   { href: '/claude-ip', label: 'Claude IP 检测', primary: true },
-  { href: '/codex-reset', label: 'Codex 重置追踪' },
   { href: '/faq', label: '常见问题' },
-  // Newest offering: the Codex subscription product. Appended last so the nav
-  // stays a stable list and the freshest item sits at the end.
-  { href: '/chatgpt-plus#pricing-section', label: 'Codex 订阅套餐', primary: true },
+  // Newest offering: the Codex reset tracker. Promoted to the desktop header
+  // and kept last so the freshest page is reachable from every page.
+  { href: '/codex-reset', label: 'Codex 重置追踪', primary: true },
 ];
 
 // Footer directories: product links and legal pages keep their full keyword
@@ -150,6 +149,15 @@ const GUIDE_GROUPS: { title: string; links: { href: string; label: string }[] }[
       { href: '/blog/claude-code-ipv6-issue', label: 'Claude Code 关闭 IPv6 指南' },
       { href: '/blog/claude-code-timezone-risk-check', label: 'Claude Code 时区自查指南' },
       { href: '/blog/claude-session-key-guide', label: 'Session Key 提取指南' },
+    ],
+  },
+  {
+    // Codex is its own product line (the reset tracker + its subscription),
+    // so it gets a dedicated group instead of sitting under a Claude heading.
+    title: 'Codex 与 ChatGPT',
+    links: [
+      { href: '/blog/codex-reset-tracker-guide', label: 'Codex 重置追踪上线' },
+      { href: '/chatgpt-plus#pricing-section', label: 'Codex 订阅套餐' },
     ],
   },
 ];
@@ -512,7 +520,7 @@ export default function AppShell({
                     开发者指南
                   </h2>
                   <a href="/blog" className="font-mono text-[11px] text-slate-500 transition hover:text-hyper-orange dark:text-slate-400">
-                    全部 14 篇 →
+                    全部 15 篇 →
                   </a>
                 </div>
                 <div className="mt-6 grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">

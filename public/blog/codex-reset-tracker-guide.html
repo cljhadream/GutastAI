@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="index, follow" />
+  <meta name="theme-color" content="#06070B" />
+  <link rel="icon" type="image/png" sizes="48x48" href="/UI/favicon-48.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/UI/apple-touch-icon.png" />
+  <title>Codex 重置追踪上线：额度何时回血、历史统计一页看清（2026）</title>
+  <meta name="description" content="Gutast 全新「Codex 重置追踪」页上线：今天是否重置、最近一次重置细节、累计统计与过去 12 个月历史、每一条官方公告，一页看完。本文用配图逐块讲解页面怎么用，附常见问题。" />
+  <link rel="canonical" href="https://www.gutast.com/blog/codex-reset-tracker-guide" />
+  <meta property="og:title" content="Codex 重置追踪上线：额度何时回血、历史统计一页看清（2026）" />
+  <meta property="og:description" content="今天是否重置、最近一次细节、累计统计与历史、每一条官方公告，一页看完。附配图讲解与常见问题。" />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://www.gutast.com/blog/codex-reset-tracker-guide" />
+  <meta property="og:site_name" content="Gutast AI" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content="https://www.gutast.com/UI/og-cover.png" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Article",
+        "@id": "https://www.gutast.com/blog/codex-reset-tracker-guide#article",
+        "headline": "Codex 重置追踪上线：额度何时回血、历史统计一页看清（2026）",
+        "description": "Gutast 全新「Codex 重置追踪」页上线：今天是否重置、最近一次重置细节、累计统计与过去 12 个月历史、每一条官方公告，一页看完。本文用配图逐块讲解页面怎么用，附常见问题。",
+        "inLanguage": "zh-CN",
+        "datePublished": "2026-12-06",
+        "dateModified": "2026-12-06",
+        "author": {
+          "@type": "Organization",
+          "name": "Gutast AI 内容团队",
+          "url": "https://www.gutast.com/"
+        },
+        "publisher": {
+          "@type": "Organization",
+          "@id": "https://www.gutast.com/#organization",
+          "name": "Gutast AI",
+          "logo": {
+            "@type": "ImageObject",
+            "url": "https://www.gutast.com/UI/logo/300_300.webp"
+          }
+        },
+        "mainEntityOfPage": "https://www.gutast.com/blog/codex-reset-tracker-guide",
+        "image": "https://www.gutast.com/blog/img/codex-reset-hero-today.webp",
+        "articleSection": "开发者指南"
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "首页", "item": "https://www.gutast.com/" },
+          { "@type": "ListItem", "position": 2, "name": "开发者指南", "item": "https://www.gutast.com/blog" },
+          { "@type": "ListItem", "position": 3, "name": "Codex 重置追踪上线" }
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Codex 的重置是什么？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Codex 按 5 小时和每周窗口计算用量。OpenAI Codex 负责人 Tibo 会在额度异常或活动时，通过 X（@thsottiaux）宣布重置全体用户的额度窗口，这就是重置追踪页追踪的「重置」。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "备用重置（banked reset）怎么兑换？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "需手动兑换：Codex 应用内打开 个人资料 → Usage 点击兑换；或在 Codex CLI 执行 /usage。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "这个页面多久更新一次？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "页面跟随最新公告自动更新，打开即为最新的重置状态与统计，无需手动刷新。"
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root{color-scheme:dark}
+    *{box-sizing:border-box}
+    body{margin:0;background:#06070B;color:#CBD5E1;font:16px/1.85 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif}
+    a{color:#FF8A50;text-decoration:none}
+    a:hover{text-decoration:underline}
+    .wrap{max-width:760px;margin:0 auto;padding:0 20px}
+    header.site{border-bottom:1px solid #1F2436}
+    header.site .wrap{display:flex;justify-content:space-between;align-items:center;padding-top:18px;padding-bottom:18px}
+    .brand{color:#fff;font-weight:800;font-size:18px;letter-spacing:.5px}
+    .brand small{color:#64748B;font-weight:400;font-size:12px;margin-left:8px}
+    .crumbs{font-size:13px;color:#64748B;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;margin:26px 0 4px}
+    .crumbs a{color:#94A3B8}
+    h1{color:#fff;font-size:26px;line-height:1.5;margin:14px 0 8px}
+    .meta{color:#64748B;font-size:13px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;margin-bottom:30px}
+    main{padding-bottom:24px}
+    h2{color:#F1F5F9;font-size:19px;margin:38px 0 10px;padding-left:12px;border-left:3px solid #FF5E1E}
+    h3{color:#E2E8F0;font-size:16px;margin:22px 0 8px}
+    p,li{margin:0 0 12px}
+    ul,ol{padding-left:22px;margin:0 0 14px}
+    table{width:100%;border-collapse:collapse;margin:14px 0 22px;font-size:14px}
+    th,td{border:1px solid #1F2436;padding:9px 12px;text-align:left;vertical-align:top}
+    th{background:#0D0F17;color:#F1F5F9;white-space:nowrap}
+    .note{border-left:3px solid #FFB800;background:rgba(255,184,0,.07);padding:12px 16px;border-radius:0 10px 10px 0;font-size:14px;margin:16px 0}
+    code{background:#0D0F17;border:1px solid #1F2436;border-radius:6px;padding:1px 7px;font-size:13.5px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;color:#F1F5F9}
+    strong{color:#F1F5F9}
+    figure.shot{margin:18px 0 22px;border:1px solid #1F2436;border-radius:12px;overflow:hidden;background:#0B0D15}
+    figure.shot img{width:100%;height:auto;display:block}
+    figure.shot figcaption{padding:10px 16px 12px;font-size:12.5px;color:#64748B;text-align:center;line-height:1.8;border-top:1px solid #1F2436}
+    .cta{border:1px solid #1F2436;background:linear-gradient(135deg,rgba(255,94,30,.10),rgba(255,94,30,.02));border-radius:14px;padding:22px 24px;margin:40px 0 8px}
+    .cta h2{margin:0 0 8px;border:none;padding:0;font-size:18px}
+    .cta p{font-size:14.5px;margin-bottom:14px}
+    .cta .btn{display:inline-block;background:#FF5E1E;color:#fff;font-weight:700;font-size:14.5px;padding:10px 22px;border-radius:10px;margin-right:10px}
+    .cta .btn.ghost{background:transparent;border:1px solid #FF5E1E;color:#FF8A50}
+    .cta .btn:hover{text-decoration:none;background:#FF7A42;color:#fff}
+    .related{border-top:1px solid #1F2436;margin-top:34px;padding-top:20px;font-size:14.5px}
+    .related h2{font-size:16px;margin:0 0 10px}
+    .related ul{list-style:none;padding:0;margin:0}
+    .related li{margin:0 0 8px}
+    footer{border-top:1px solid #1F2436;margin-top:44px;padding:26px 20px 40px;text-align:center;font-size:12.5px;color:#64748B;line-height:2}
+    @media(max-width:600px){h1{font-size:22px}}
+  </style>
+</head>
+<body>
+  <header class="site">
+    <div class="wrap">
+      <a class="brand" href="/">Gutast AI<small>开发者算力加速引擎</small></a>
+      <a href="/">← 返回首页</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <nav class="crumbs" aria-label="面包屑导航"><a href="/">首页</a> › 开发者指南 › Codex 重置追踪上线</nav>
+    <article>
+      <h1>Codex 重置追踪上线：额度何时回血、历史统计一页看清（2026）</h1>
+      <p class="meta">发布于 2026 年 12 月 6 日 · 阅读约 7 分钟 · 作者：Gutast AI 内容团队</p>
+
+      <p>Codex 的额度是按「窗口」计费的——<strong>5 小时窗口 + 每周窗口</strong>，用满就得等窗口滚动才能继续。而额度重置并不完全按表走：OpenAI Codex 负责人 <strong>Tibo Sottiaux（@thsottiaux）</strong>会在服务异常、模型事故或做活动时，直接在 X 上宣布「重置全体用户的额度窗口」，让大家立刻恢复满额。这类公告发在 X 上、中英文夹杂、时间一久就翻不到底，所以我们把它固定下来，做成了一个页面：<strong>Codex 重置追踪（<a href="/codex-reset">/codex-reset</a>）</strong>。今天是否重置、最近一次细节、统计与完整历史，一页看完。</p>
+      <div class="note"><strong>一句话说清它能帮你什么：</strong>额度明明用完了，但你可能不知道平台刚好重置了——这个页面就是帮你第一时间发现「回血」，别再干等 5 小时。无需登录、免费打开。</div>
+
+      <h2>一、先搞懂：Codex 的「重置」到底是什么</h2>
+      <p>Codex 的用量按两个窗口计算：一个是 <strong>5 小时滚动窗口</strong>，一个是 <strong>每周窗口</strong>。窗口内额度用尽后，正常要等窗口滚动才会恢复。除此之外，OpenAI 偶尔会「额外」送一次重置——直接清空窗口、让大家立刻满血复活，这就是我们追踪的「重置」。按形式分成三类：</p>
+      <table>
+        <tr><th>类型</th><th>含义</th></tr>
+        <tr><td><strong>常规重置</strong>（regular）</td><td>最常见，直接重置你的用量窗口，立即可用。</td></tr>
+        <tr><td><strong>备用重置</strong>（banked）</td><td>额度以「备用」形式存入，需要你手动兑换后才会生效。</td></tr>
+        <tr><td><strong>定时重置</strong>（scheduled）</td><td>预告在某个时间点生效，页面会显示生效时间。</td></tr>
+      </table>
+      <p>每一条重置都来自 Tibo 在 X 上的官方公告，页面保留原文链接，方便你回溯核实。</p>
+
+      <h2>二、第一眼：今天的重置状态</h2>
+      <p>打开页面，顶部就是「今天」的重置状态（按 UTC 日期判定，跨天自动更新，<strong>无需刷新</strong>）：</p>
+      <ul>
+        <li><strong>绿色「Codex 今天已重置」</strong>：今天发生过重置，同时给出类型与距今时长；</li>
+        <li><strong>琥珀色「Codex 今天暂无新重置」</strong>：今天还没有新公告，并列出最近一次的时间与类型，让你知道「离上次回血有多久了」。</li>
+      </ul>
+      <p>右上角可以切换时间显示方式：<strong>UTC</strong> 或<strong>本地时间</strong>，整页的时间会跟着一起变。</p>
+      <figure class="shot">
+        <img src="/blog/img/codex-reset-hero-today.webp" width="1808" height="806" alt="Codex 重置追踪页顶部：今天暂无新重置的状态横幅、UTC/本地时间切换" loading="lazy" decoding="async" />
+        <figcaption>页面顶部：今天状态横幅 + UTC / 本地时间切换（图为「今天暂无新重置」，并提示最近一次发生在 3 天前）</figcaption>
+      </figure>
+
+      <h2>三、最近一次重置：大号时间 + 完整细节</h2>
+      <p>紧接着是「最近一次重置」卡片。它用超大字号显示距今多久（如「3 天前」），下面依次给出：</p>
+      <ul>
+        <li><strong>类型徽章</strong>与<strong>公告时间</strong>（跟随时区切换）、可选的<strong>生效时间</strong>；</li>
+        <li><strong>作者署名</strong>：头像与 @thsottiaux 直达 Tibo 的 X 主页；</li>
+        <li><strong>中文翻译</strong>（机器翻译会明确标注），并可展开查看<strong>英文原文</strong>；</li>
+        <li>如果是<strong>备用重置</strong>，会额外给出兑换方法：Codex 应用内「个人资料 → Usage」点击兑换，或在 Codex CLI 执行 <code>/usage</code>；</li>
+        <li>底部「查看原文公告 →」直达那条 X 推文。</li>
+      </ul>
+      <figure class="shot">
+        <img src="/blog/img/codex-reset-latest.webp" width="1792" height="976" alt="Codex 重置追踪「最近一次重置」卡片：大号相对时间、类型徽章、公告时间、作者署名与中文翻译" loading="lazy" decoding="async" />
+        <figcaption>最近一次重置：大号相对时间 + 类型徽章 + 时间 + 作者署名 + 中文翻译（可展开英文原文）</figcaption>
+      </figure>
+
+      <h2>四、统计与历史：重置节奏一目了然</h2>
+      <p>再往下是一行关键统计，回答「<strong>大概多久会重置一次</strong>」：</p>
+      <ul>
+        <li><strong>累计重置</strong>：已确认的重置公告总数；</li>
+        <li><strong>平均间隔</strong>：两次重置之间的平均时间；</li>
+        <li><strong>最长等待</strong>：历史上间隔最久的一次。</li>
+      </ul>
+      <figure class="shot">
+        <img src="/blog/img/codex-reset-stats.webp" width="1792" height="286" alt="Codex 重置统计：累计重置次数、平均间隔、最长等待" loading="lazy" decoding="async" />
+        <figcaption>三行统计：累计重置 / 平均间隔 / 最长等待</figcaption>
+      </figure>
+      <p>统计下方是<strong>重置活跃度日历</strong>：把过去 12 个月按 UTC 日期铺成一张「周一开头」的格子图，有重置的日期会被点亮，颜色区分常规（橙）／备用（浅橙）／定时（描边）。把鼠标悬停在格子上，还能看到当天的次数与类型。</p>
+      <figure class="shot">
+        <img src="/blog/img/codex-reset-calendar.webp" width="1792" height="572" alt="Codex 重置活跃度日历：过去 12 个月按 UTC 日期点亮重置日，颜色区分常规、备用、定时" loading="lazy" decoding="async" />
+        <figcaption>重置活跃度：过去 12 个月日历，点亮有重置的日期，右上角为图例</figcaption>
+      </figure>
+
+      <h2>五、公告列表：每一次重置都留有记录</h2>
+      <p>页面最下方是完整的<strong>重置公告列表</strong>，默认展开最近 10 条，点「查看更多」继续加载。每条记录都带相对时间徽章、类型、公告时间、中文摘要，以及「在 X 查看 →」原文链接——相当于一份可翻阅的重置时间线。</p>
+      <figure class="shot">
+        <img src="/blog/img/codex-reset-announcements.webp" width="1792" height="1538" alt="Codex 重置公告列表：每条记录包含相对时间、类型、时间、中文摘要与 X 原文链接" loading="lazy" decoding="async" />
+        <figcaption>重置公告列表：每条都留有相对时间、类型、摘要与原文链接</figcaption>
+      </figure>
+
+      <h2>六、几个实用细节</h2>
+      <ul>
+        <li><strong>时区切换</strong>：公告时间默认按 UTC 显示，也可一键切到本地时间，方便对照自己的作息；</li>
+        <li><strong>数据来源</strong>：汇总自公开的 X 公告（<a href="https://codex-resets.com" target="_blank" rel="noopener noreferrer">Codex Resets</a>），重置以 OpenAI 官方为准；页面跟随最新公告自动更新；</li>
+        <li><strong>移动端友好</strong>：日历可横向滚动，打开时自动定位到最近的时间段。</li>
+      </ul>
+
+      <h2>常见问题</h2>
+      <h3>Codex 的重置是什么？</h3>
+      <p>Codex 按 5 小时和每周窗口计算用量。OpenAI Codex 负责人 Tibo 会在额度异常或活动时，通过 X（@thsottiaux）宣布重置全体用户的额度窗口，这就是本页追踪的「重置」。</p>
+      <h3>备用重置（banked reset）怎么兑换？</h3>
+      <p>需手动兑换：Codex 应用内打开 个人资料 → Usage 点击兑换；或在 Codex CLI 执行 <code>/usage</code>。</p>
+      <h3>这个页面多久更新一次？</h3>
+      <p>页面跟随最新公告自动更新，打开即为最新的重置状态与统计，无需手动刷新。</p>
+
+      <div class="cta">
+        <h2>打开 Codex 重置追踪，先看今天有没有回血</h2>
+        <p>免费、免登录。收藏页面，额度用完时第一时间确认是否已重置，不用再干等 5 小时。</p>
+        <a class="btn" href="/codex-reset">打开 Codex 重置追踪 →</a>
+        <a class="btn ghost" href="/chatgpt-plus#pricing-section">查看 Codex 订阅套餐</a>
+      </div>
+
+      <div class="related">
+        <h2>延伸阅读</h2>
+        <ul>
+          <li><a href="/codex-reset">Codex 重置追踪（免费在线，今天是否重置一页看清）</a></li>
+          <li><a href="/chatgpt-plus#pricing-section">Codex 订阅套餐与办理方式</a></li>
+          <li><a href="/blog/claude-subscription-plan-guide">Claude 订阅套餐怎么选？Pro / Max 5x / Max 20x 三档对比</a></li>
+          <li><a href="/blog/claude-after-sales-wechat-guide">充值后怎么售后？添加企微、备注渠道</a></li>
+          <li><a href="/claude-ip">Claude IP 风控检测（免费在线，配环境前先查节点）</a></li>
+        </ul>
+      </div>
+    </article>
+  </main>
+
+  <footer>
+    <div>© 2026 Gutast AI (gutast.com) · 专注为研发与极客加速顶尖 AI 算力</div>
+    <div>
+      <a href="/">首页</a> ·
+      <a href="/terms-of-service">服务协议</a> ·
+      <a href="/refund-policy">退款与质保政策</a> ·
+      <a href="/privacy-policy">隐私声明</a>
+    </div>
+  </footer>
+</body>
+</html>
