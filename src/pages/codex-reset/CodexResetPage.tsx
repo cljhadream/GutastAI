@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import AppShell from '../../shared/AppShell';
+import AppShell, { WechatIcon } from '../../shared/AppShell';
 import {
   SNAPSHOT_ELEMENT_ID,
   averageIntervalMs,
@@ -175,6 +175,33 @@ function TimezoneToggle({ tz, onChange }: { tz: TimeZone; onChange: (tz: TimeZon
         </button>
       ))}
     </div>
+  );
+}
+
+// Page-level membership CTA. Links to the recharge page instead of opening the
+// WeChat modal, so visitors land on the full purchase flow in one click.
+function CodexSubscribeCta() {
+  return (
+    <section
+      aria-label="Codex 会员代充"
+      className="mt-5 flex flex-col items-start justify-between gap-4 rounded-2xl border border-hyper-orange/30 bg-hyper-orange/5 p-5 sm:flex-row sm:items-center sm:p-6"
+    >
+      <div>
+        <h2 className="font-bold text-slate-900 dark:text-white">
+          需要更多 Codex 额度？直接找我们办理会员订阅
+        </h2>
+        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+          正规渠道代充 Codex 会员，微信一对一办理，全程无密、几分钟交付。
+        </p>
+      </div>
+      <a
+        href="https://www.gutast.com/chatgpt-plus"
+        className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-hyper-orange px-4 py-2.5 text-sm font-bold text-white transition hover:bg-hyper-orangeGlow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hyper-orange"
+      >
+        <WechatIcon className="h-5 w-5" />
+        微信咨询办理
+      </a>
+    </section>
   );
 }
 
@@ -516,23 +543,7 @@ export default function CodexResetPage() {
             </p>
           </div>
 
-          <section
-            aria-label="Codex 订阅套餐"
-            className="mt-5 flex flex-col items-start justify-between gap-4 rounded-2xl border border-hyper-orange/30 bg-hyper-orange/5 p-5 sm:flex-row sm:items-center sm:p-6"
-          >
-            <div>
-              <h2 className="font-bold text-slate-900 dark:text-white">需要更多 Codex 使用额度？</h2>
-              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                查看 Codex 订阅套餐与办理方式。
-              </p>
-            </div>
-            <a
-              href="/chatgpt-plus#pricing-section"
-              className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-hyper-orange px-4 py-2.5 text-sm font-bold text-white transition hover:bg-hyper-orangeGlow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hyper-orange"
-            >
-              查看 Codex 套餐 <span aria-hidden="true">→</span>
-            </a>
-          </section>
+          <CodexSubscribeCta />
 
           <h3 className="mt-9">
             <button

@@ -589,7 +589,10 @@ export default function AppShell({
           )}
 
           {/* ================= WeChat modal ================= */}
-          {!hideSalesChrome && modalService && (
+          {/* Kept independent of `hideSalesChrome`: tool pages hide the
+              persistent sales bars but still open this modal from their own
+              page-level CTAs. */}
+          {modalService && (
             <div
               className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
               onClick={(e) => {
