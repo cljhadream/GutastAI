@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+﻿import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { SUPPORTED_REGIONS } from './supportedRegions';
 import {
   API_HOST,
@@ -2373,20 +2373,23 @@ export default function ClaudeRiskCheckPage() {
               <span className="h-3 w-1 rounded-full bg-slate-400" aria-hidden="true" />
               国内直连出口
             </h2>
-            <div className="mt-3 flex items-center gap-2">
+            <div className="mt-3 flex items-start gap-2">
               {domestic.phase === 'pending' ? (
                 <span className="text-2xl font-black"><Pending /></span>
               ) : domestic.phase === 'failed' ? (
                 <span className="text-2xl font-black text-slate-400">—</span>
               ) : domesticIp ? (
-                <span className="inline-flex items-center text-2xl font-black">
+                <span
+                  className={`inline-flex flex-wrap items-start gap-1 font-black leading-tight ${domesticIp.length > 18 ? 'text-xl' : 'text-2xl'}`}
+                  title={domesticIp}
+                >
                   <Flag cc={domesticFlagCc(domestic.data?.location)} />
                   {ipVersion(domesticIp) && (
-                    <span className="mr-1.5 rounded bg-slate-200/80 px-1.5 py-0.5 align-middle font-sans text-[10px] font-bold text-slate-500 dark:bg-white/10 dark:text-slate-400">
+                    <span className="shrink-0 whitespace-nowrap mr-1.5 mt-0.5 rounded bg-slate-200/80 px-1.5 py-0.5 align-middle font-sans text-[10px] font-bold text-slate-500 dark:bg-white/10 dark:text-slate-400">
                       {ipVersion(domesticIp)}
                     </span>
                   )}
-                  {hideIp ? maskIp(domesticIp) : domesticIp}
+                  <span className="break-all">{hideIp ? maskIp(domesticIp) : domesticIp}</span>
                 </span>
               ) : (
                 <span className="text-2xl font-black text-slate-400">—</span>
@@ -2403,20 +2406,23 @@ export default function ClaudeRiskCheckPage() {
               <span className="h-3 w-1 rounded-full bg-hyper-indigo" aria-hidden="true" />
               Cloudflare 出口
             </h2>
-            <div className="mt-3 flex items-center gap-2">
+            <div className="mt-3 flex items-start gap-2">
               {cfTrace.phase === 'pending' ? (
                 <span className="text-2xl font-black"><Pending /></span>
               ) : cfTrace.phase === 'failed' ? (
                 <span className="text-2xl font-black text-slate-400">—</span>
               ) : cfIp ? (
-                <span className="inline-flex items-center text-2xl font-black">
+                <span
+                  className={`inline-flex flex-wrap items-start gap-1 font-black leading-tight ${cfIp.length > 18 ? 'text-xl' : 'text-2xl'}`}
+                  title={cfIp}
+                >
                   <Flag cc={cfTrace.data?.loc ?? null} />
                   {ipVersion(cfIp) && (
-                    <span className="mr-1.5 rounded bg-slate-200/80 px-1.5 py-0.5 align-middle font-sans text-[10px] font-bold text-slate-500 dark:bg-white/10 dark:text-slate-400">
+                    <span className="shrink-0 whitespace-nowrap mr-1.5 mt-0.5 rounded bg-slate-200/80 px-1.5 py-0.5 align-middle font-sans text-[10px] font-bold text-slate-500 dark:bg-white/10 dark:text-slate-400">
                       {ipVersion(cfIp)}
                     </span>
                   )}
-                  {hideIp ? maskIp(cfIp) : cfIp}
+                  <span className="break-all">{hideIp ? maskIp(cfIp) : cfIp}</span>
                 </span>
               ) : (
                 <span className="text-2xl font-black text-slate-400">—</span>
@@ -2433,20 +2439,23 @@ export default function ClaudeRiskCheckPage() {
               <span className="h-3 w-1 rounded-full bg-hyper-orange" aria-hidden="true" />
               Claude AI 出口
             </h2>
-            <div className="mt-3 flex items-center gap-2">
+            <div className="mt-3 flex items-start gap-2">
               {claudeTrace.phase === 'pending' ? (
                 <span className="text-2xl font-black"><Pending /></span>
               ) : claudeTrace.phase === 'failed' ? (
                 <span className="text-2xl font-black text-slate-400">—</span>
               ) : claudeIp ? (
-                <span className="inline-flex items-center text-2xl font-black">
+                <span
+                  className={`inline-flex flex-wrap items-start gap-1 font-black leading-tight ${claudeIp.length > 18 ? 'text-xl' : 'text-2xl'}`}
+                  title={claudeIp}
+                >
                   <Flag cc={claudeLoc} />
                   {ipVersion(claudeIp) && (
-                    <span className="mr-1.5 rounded bg-slate-200/80 px-1.5 py-0.5 align-middle font-sans text-[10px] font-bold text-slate-500 dark:bg-white/10 dark:text-slate-400">
+                    <span className="shrink-0 whitespace-nowrap mr-1.5 mt-0.5 rounded bg-slate-200/80 px-1.5 py-0.5 align-middle font-sans text-[10px] font-bold text-slate-500 dark:bg-white/10 dark:text-slate-400">
                       {ipVersion(claudeIp)}
                     </span>
                   )}
-                  {hideIp ? maskIp(claudeIp) : claudeIp}
+                  <span className="break-all">{hideIp ? maskIp(claudeIp) : claudeIp}</span>
                 </span>
               ) : (
                 <span className="text-2xl font-black text-slate-400">—</span>
