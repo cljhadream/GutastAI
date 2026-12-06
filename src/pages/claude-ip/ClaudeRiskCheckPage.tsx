@@ -1561,7 +1561,7 @@ function KycSelfCheckBody() {
             {data.status === 'created' ? (
               <>
                 <a
-                  href="/claude-max"
+                  href="/claude-code"
                   className="flex flex-col justify-center rounded-xl bg-hyper-orange px-5 py-2 text-white shadow-lg transition hover:opacity-90"
                 >
                   <span className="text-[11px] font-semibold opacity-85">不想提交证件？可以绕开这一环</span>
@@ -1587,7 +1587,7 @@ function KycSelfCheckBody() {
                   <span className="text-sm font-black leading-snug">查看充值完整攻略</span>
                 </a>
                 <a
-                  href="/claude-max"
+                  href="/claude-code"
                   className="flex flex-col justify-center rounded-xl border-2 border-slate-300 px-4 py-2 transition hover:bg-slate-100 dark:border-slate-600 dark:hover:bg-slate-800"
                 >
                   <span className="text-[11px] font-semibold text-slate-400">也支持</span>
@@ -2362,6 +2362,107 @@ export default function ClaudeRiskCheckPage() {
           </div>
         </section>
 
+        {/* ================= Three exit IPs at a glance (R6-R10).
+              Surfaced up from the collapsed details — proxy software routes
+              per-domain, so the domestic / Cloudflare / Claude exits often
+              differ and the user needs to see all three side by side. ================= */}
+        <div className="grid gap-4 md:grid-cols-3">
+          {/* Domestic (direct) exit: my.ip.cn — usually bypasses the proxy. */}
+          <section className={CARD_CLS}>
+            <h2 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+              <span className="h-3 w-1 rounded-full bg-slate-400" aria-hidden="true" />
+              国内直连出口
+            </h2>
+            <div className="mt-3 flex items-center gap-2">
+              {domestic.phase === 'pending' ? (
+                <span className="text-2xl font-black"><Pending /></span>
+              ) : domestic.phase === 'failed' ? (
+                <span className="text-2xl font-black text-slate-400">—</span>
+              ) : domesticIp ? (
+                <span className="inline-flex items-center text-2xl font-black">
+                  <Flag cc={domesticFlagCc(domestic.data?.location)} />
+                  {ipVersion(domesticIp) && (
+                    <span className="mr-1.5 rounded bg-slate-200/80 px-1.5 py-0.5 align-middle font-sans text-[10px] font-bold text-slate-500 dark:bg-white/10 dark:text-slate-400">
+                      {ipVersion(domesticIp)}
+                    </span>
+                  )}
+                  {hideIp ? maskIp(domesticIp) : domesticIp}
+                </span>
+              ) : (
+                <span className="text-2xl font-black text-slate-400">—</span>
+              )}
+            </div>
+            <p className="mt-2 text-xs text-slate-400 dark:text-slate-500">
+              {domestic.phase === 'ok' ? (domestic.data?.location ?? '未知归属地') : ''}
+            </p>
+          </section>
+
+          {/* Cloudflare default route: 1.1.1.1 / cdn-cgi/trace. */}
+          <section className={CARD_CLS}>
+            <h2 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+              <span className="h-3 w-1 rounded-full bg-hyper-indigo" aria-hidden="true" />
+              Cloudflare 出口
+            </h2>
+            <div className="mt-3 flex items-center gap-2">
+              {cfTrace.phase === 'pending' ? (
+                <span className="text-2xl font-black"><Pending /></span>
+              ) : cfTrace.phase === 'failed' ? (
+                <span className="text-2xl font-black text-slate-400">—</span>
+              ) : cfIp ? (
+                <span className="inline-flex items-center text-2xl font-black">
+                  <Flag cc={cfTrace.data?.loc ?? null} />
+                  {ipVersion(cfIp) && (
+                    <span className="mr-1.5 rounded bg-slate-200/80 px-1.5 py-0.5 align-middle font-sans text-[10px] font-bold text-slate-500 dark:bg-white/10 dark:text-slate-400">
+                      {ipVersion(cfIp)}
+                    </span>
+                  )}
+                  {hideIp ? maskIp(cfIp) : cfIp}
+                </span>
+              ) : (
+                <span className="text-2xl font-black text-slate-400">—</span>
+              )}
+            </div>
+            <p className="mt-2 text-xs text-slate-400 dark:text-slate-500">
+              {cfIp ? (regionName(cfTrace.data?.loc ?? '') ?? cfTrace.data?.loc ?? '未知') : ''}
+            </p>
+          </section>
+
+          {/* Claude exit: claude.ai / cdn-cgi/trace — the one that matters. */}
+          <section className={CARD_CLS}>
+            <h2 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+              <span className="h-3 w-1 rounded-full bg-hyper-orange" aria-hidden="true" />
+              Claude AI 出口
+            </h2>
+            <div className="mt-3 flex items-center gap-2">
+              {claudeTrace.phase === 'pending' ? (
+                <span className="text-2xl font-black"><Pending /></span>
+              ) : claudeTrace.phase === 'failed' ? (
+                <span className="text-2xl font-black text-slate-400">—</span>
+              ) : claudeIp ? (
+                <span className="inline-flex items-center text-2xl font-black">
+                  <Flag cc={claudeLoc} />
+                  {ipVersion(claudeIp) && (
+                    <span className="mr-1.5 rounded bg-slate-200/80 px-1.5 py-0.5 align-middle font-sans text-[10px] font-bold text-slate-500 dark:bg-white/10 dark:text-slate-400">
+                      {ipVersion(claudeIp)}
+                    </span>
+                  )}
+                  {hideIp ? maskIp(claudeIp) : claudeIp}
+                </span>
+              ) : (
+                <span className="text-2xl font-black text-slate-400">—</span>
+              )}
+            </div>
+            <p className="mt-2 text-xs text-slate-400 dark:text-slate-500">
+              {claudeIp
+                ? [ipInfo?.country, ipInfo?.region, ipInfo?.city].filter(Boolean).join(' · ') ||
+                  regionName(claudeLoc ?? '') ||
+                  claudeLoc ||
+                  '未知'
+                : ''}
+            </p>
+          </section>
+        </div>
+
         {/* ================= Core checks summary right under the hero, so
               both headline answers (score + overall verdict) read first ================= */}
         <CoreChecksCard checks={checks} checkedAt={checkedAt} onRecheck={runChecks} />
@@ -2658,48 +2759,11 @@ export default function ClaudeRiskCheckPage() {
               </p>
             )}
 
-            {/* The three exits compared (R6-R10), collapsed to keep the card dense. */}
-            <Details>
-              <Row label="国内直连出口">
-                {domestic.phase === 'pending' ? (
-                  <Pending />
-                ) : domesticIp ? (
-                  <span>
-                    <Flag cc={domesticFlagCc(domestic.data?.location)} />
-                    {hideIp ? maskIp(domesticIp) : domesticIp}
-                  </span>
-                ) : (
-                  '—'
-                )}
-              </Row>
-              <Row label="Cloudflare 出口">
-                {cfTrace.phase === 'pending' ? (
-                  <Pending />
-                ) : cfIp ? (
-                  <span>
-                    <Flag cc={cfTrace.data?.loc ?? null} />
-                    {hideIp ? maskIp(cfIp) : cfIp}
-                  </span>
-                ) : (
-                  '—'
-                )}
-              </Row>
-              <Row label="Claude 出口">
-                {claudeTrace.phase === 'pending' ? (
-                  <Pending />
-                ) : claudeIp ? (
-                  <span>
-                    <Flag cc={claudeLoc} />
-                    {hideIp ? maskIp(claudeIp) : claudeIp}
-                  </span>
-                ) : (
-                  '—'
-                )}
-              </Row>
-              {routeNote && (
-                <p className="pt-2 text-xs leading-relaxed text-slate-400 dark:text-slate-500">{routeNote}</p>
-              )}
-            </Details>
+            {/* Route note only — the three exit IPs are now surfaced at the
+                top of the page in their own three-column row. */}
+            {routeNote && (
+              <p className="mt-3 text-xs leading-relaxed text-slate-400 dark:text-slate-500">{routeNote}</p>
+            )}
           </DashCard>
 
           {/* -- Card 5: leaks -- */}

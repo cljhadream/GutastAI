@@ -100,8 +100,8 @@ export default function ClaudeCodePage() {
             Claude 会员四档套餐 · <span className="font-mono text-hyper-indigo dark:text-indigo-400">明码标价</span>
           </h2>
           <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-            Pro 在您自己的 Claude 账号上通过 iOS 直充开通；Max 可选成品号（包首登、包谷歌正价订阅）或仅充值，均包含
-            claude.ai 对话与 Claude Code 使用额度，另有南美区过代过 KYC 服务，按需选择即可。
+            Pro 在您自己的 Claude 账号上通过 iOS 直充开通；Max 可选谷歌内购成品号（包交付 15 分钟内首登、不包封号、含过 KYC
+            账号+IP）或充自己的过 KYC 账号，均包含 claude.ai 对话与 Claude Code 使用额度，另有南美区过代过 KYC 服务，按需选择即可。
           </p>
         </div>
 
@@ -139,7 +139,7 @@ export default function ClaudeCodePage() {
                       >
                         <div className="min-w-0">
                           <div className="text-xs font-bold text-slate-900 dark:text-white">{opt.name}</div>
-                          <div className="truncate text-[11px] text-slate-400">{opt.desc}</div>
+                          <div className="text-[11px] leading-snug text-slate-400">{opt.desc}</div>
                         </div>
                         <span className={`shrink-0 font-mono text-lg font-black ${plan.featured ? 'text-hyper-indigo dark:text-indigo-400' : ''}`}>
                           ¥{opt.price}
@@ -160,7 +160,9 @@ export default function ClaudeCodePage() {
                     )}
                   </div>
                 )}
-                <p className="mb-6 text-xs leading-relaxed text-slate-500 dark:text-slate-400">{plan.desc}</p>
+                {plan.desc && (
+                  <p className="mb-6 text-xs leading-relaxed text-slate-500 dark:text-slate-400">{plan.desc}</p>
+                )}
               </div>
               {plan.featured ? (
                 <button
@@ -188,7 +190,7 @@ export default function ClaudeCodePage() {
           <div>
             <h3 className="text-lg font-black">已有会员？补差价直接升级</h3>
             <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-              已有会员可在充值类套餐（Pro / Max 仅充值）之间按差价补足升级更高档位，无需重新购买整月。
+              已有会员可在充值类套餐（Pro / Max 充自己过KYC账号档）之间按差价补足升级更高档位，无需重新购买整月。
             </p>
           </div>
           <button

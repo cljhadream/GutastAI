@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
@@ -8,10 +9,12 @@ import prerender from '@prerenderer/rollup-plugin';
 const rootPath = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 
 // Dev-only middleware: map extensionless landing URLs (/chatgpt-plus) to
-// their directory index (chatgpt-plus/index.html). This mirrors production,
-// where Cloudflare Pages serves dist/<route>/index.html for extensionless
-// URLs. Without it, MPA mode 404s these URLs; with Vite's default SPA
-// fallback they would wrongly render the root brand hub instead.
+// their flat template file (chatgpt-plus.html). This mirrors production,
+// where Cloudflare Pages pretty-URLs serve dist/<route>.html for
+// extensionless URLs (flat files respond 200 directly, unlike directory
+// index files which the platform 308-redirects to the trailing-slash form).
+// Without it, MPA mode 404s these URLs; with Vite's default SPA fallback
+// they would wrongly render the root brand hub instead.
 function landingPageIndexes(routes: string[]): Plugin {
   return {
     name: 'dev-landing-page-index',
@@ -20,7 +23,7 @@ function landingPageIndexes(routes: string[]): Plugin {
       server.middlewares.use((req, _res, next) => {
         const pathname = decodeURIComponent((req.url ?? '').split('?')[0]).replace(/\/+$/, '');
         if (routes.includes(pathname.slice(1))) {
-          req.url = `${pathname}/index.html`;
+          req.url = `${pathname}.html`;
         }
         next();
       });
@@ -45,10 +48,15 @@ function landingPageIndexes(routes: string[]): Plugin {
 // or empty snapshot now FAILS the build instead of silently shipping
 // template shells to crawlers.
 const prerenderSnapshots = new Map<string, string>();
-const prerenderRoutes = ['/claude-cleanup', '/', '/chatgpt-plus', '/claude-code', '/claude-max', '/faq', '/claude-ip'];
+const prerenderRoutes = ['/claude-cleanup', '/', '/chatgpt-plus', '/claude-code', '/faq', '/claude-ip', '/codex-reset'];
 
 const routeToOutputPath = (route: string): string =>
-  route === '/' ? 'index.html' : `${route.slice(1)}/index.html`;
+  route === '/' ? 'index.html' : `${route.slice(1)}.html`;
+
+// Legacy directory-style bundle path the prerender plugin still re-emits
+// for each route; deleted from the bundle so dist stays flat.
+const legacyRouteIndexPath = (route: string): string =>
+  route === '/' ? '' : `${route.slice(1)}/index.html`;
 
 function prerenderSnapshotWriteback(): Plugin {
   return {
@@ -69,7 +77,7 @@ function prerenderSnapshotWriteback(): Plugin {
           if (!html.trim()) {
             throw new Error(`[prerender-snapshot-writeback] Snapshot for ${route} is empty.`);
           }
-          // All 6 templates mount React into an empty <div id="root"></div>;
+          // All 5 templates mount React into an empty <div id="root"></div>;
           // once React renders, that exact string is gone. Finding it in the
           // snapshot means the app never mounted — a blank shell for crawlers.
           if (html.includes('<div id="root"></div>')) {
@@ -85,6 +93,15 @@ function prerenderSnapshotWriteback(): Plugin {
               'Did rollupOptions.input or the prerender route list change?',
             );
           }
+          // The prerender plugin re-emits snapshots under the legacy
+          // directory path (<route>/index.html) regardless of the flat
+          // input layout. Drop those leftovers so dist stays flat — a
+          // deployed directory index would 308-redirect to the
+          // trailing-slash URL and break canonical consistency.
+          const stalePath = legacyRouteIndexPath(route);
+          if (stalePath && stalePath !== fileName && bundle[stalePath]) {
+            delete bundle[stalePath];
+          }
           // Force the snapshot into the bundle asset. For landing pages this
           // replaces the template the prerender re-emit couldn't; for the
           // root route it is an idempotent rewrite of the same snapshot.
@@ -99,9 +116,12 @@ function prerenderSnapshotWriteback(): Plugin {
 
 // https://vitejs.dev/config/
 export default defineConfig({
-  // Multi-page app: one HTML template per landing page. Each template owns its
-  // own <title>, canonical URL and JSON-LD so every topic ranks on a distinct
-  // URL instead of a home-page anchor.
+  // Multi-page app: one FLAT HTML template per landing page (<route>.html).
+  // Each template owns its own <title>, canonical URL and JSON-LD so every
+  // topic ranks on a distinct URL instead of a home-page anchor. Flat files
+  // matter for SEO: Cloudflare Pages serves dist/<route>.html at the
+  // extensionless URL with a direct 200 (the canonical form), while
+  // directory index files get 308-redirected to the trailing-slash form.
   //
   // MPA mode: disables Vite's SPA fallback, which would rewrite every
   // extensionless dev URL (/chatgpt-plus, /claude-code, /faq) to the ROOT
@@ -112,23 +132,23 @@ export default defineConfig({
     rollupOptions: {
       input: {
         home: rootPath('./index.html'),
-        claudeCleanup: rootPath('./claude-cleanup/index.html'),
-        chatgptPlus: rootPath('./chatgpt-plus/index.html'),
-        claudeCode: rootPath('./claude-code/index.html'),
-        claudeMax: rootPath('./claude-max/index.html'),
-        faq: rootPath('./faq/index.html'),
-        claudeIp: rootPath('./claude-ip/index.html'),
+        claudeCleanup: rootPath('./claude-cleanup.html'),
+        chatgptPlus: rootPath('./chatgpt-plus.html'),
+        claudeCode: rootPath('./claude-code.html'),
+        faq: rootPath('./faq.html'),
+        claudeIp: rootPath('./claude-ip.html'),
+        codexReset: rootPath('./codex-reset.html'),
       },
     },
   },
   plugins: [
     react(),
-    landingPageIndexes(['claude-cleanup', 'chatgpt-plus', 'claude-code', 'claude-max', 'faq', 'claude-ip']),
+    landingPageIndexes(['claude-cleanup', 'chatgpt-plus', 'claude-code', 'faq', 'claude-ip', 'codex-reset']),
     // Build-time prerendering (SEO): snapshot the fully rendered React DOM of
     // every landing page so crawlers see real content without JS. The plugin's
-    // catch-all serves `<route>/index.html` for extensionless routes, and each
-    // snapshot is written to dist/<route>/index.html — which matches how
-    // Cloudflare Pages maps extensionless URLs to directory index files.
+    // static server resolves extensionless routes via cleanUrls to the flat
+    // dist/<route>.html files, and each snapshot is written back onto that
+    // same flat asset (see prerenderSnapshotWriteback below).
     prerender({
       routes: prerenderRoutes,
       renderer: '@prerenderer/renderer-puppeteer',
@@ -137,11 +157,52 @@ export default defineConfig({
         // (see src/shared/AppShell.tsx).
         renderAfterDocumentEvent: 'render-event',
       },
+      // Serve the codex-reset feed seed while prerendering. @prerenderer
+      // registers its static-file middleware on the '*' path, and the
+      // rollup plugin's pre-fallback hook DELETES every '*' route before
+      // adding its own catch-all — so a public/ asset that is NOT in the
+      // rollup bundle (like /data/codex-resets.json) is unreachable and
+      // falls through to the SPA fallback (index.html), making the page's
+      // build-time fetch() parse HTML and keep an empty snapshot. A
+      // concrete-path route registered here survives that deletion (its
+      // path is not '*'), so the seed resolves and the snapshot embeds the
+      // real status/history instead of the empty state.
+      server: {
+        before: (server) => {
+          const seed = readFileSync(rootPath('./public/data/codex-resets.json'), 'utf8');
+          server.get('/data/codex-resets.json', (_req, res) => {
+            res.type('application/json').send(seed);
+          });
+        },
+      },
+      // Map each extensionless route to its FLAT bundle key. Without this,
+      // the plugin's built-in catch-all appends "/index.html" to every
+      // extensionless URL (RollupPrerenderPlugin.js L71), finds no such
+      // bundle entry in the flat layout, and falls back to serving the ROOT
+      // template — which made every snapshot a copy of the home page. Called
+      // AFTER that default resolution, so undo it: "/claude-code" arrives
+      // here as "claude-code/index.html" and must become "claude-code.html".
+      urlModifier: (url) => {
+        // Root route: the default resolution yields "index.html" already.
+        if (url === 'index.html') return url;
+        // Undo the plugin's "<route>/index.html" rewrite for extensionless
+        // URLs in the flat layout.
+        if (url.endsWith('/index.html')) {
+          return `${url.slice(0, -'/index.html'.length)}.html`;
+        }
+        // Leave real asset requests (JS/CSS/images, always dotted) alone.
+        return url.includes('.') ? url : `${url}.html`;
+      },
       postProcess: (renderedRoute) => {
         // Normalize any dev-server absolute URLs to the production domain.
         renderedRoute.html = renderedRoute.html
           .replace(/http:/g, 'https:')
           .replace(/(https:\/\/)?localhost:\d+/g, 'https://www.gutast.com');
+        // Emit the snapshot to the FLAT bundle path. The plugin's default
+        // is "<route>/index.html" (RollupPrerenderPlugin.js L110-115); a
+        // deployed directory index would 308-redirect to the trailing-slash
+        // URL and break canonical consistency.
+        renderedRoute.outputPath = routeToOutputPath(renderedRoute.route);
         // Capture for prerenderSnapshotWriteback (see comment above).
         prerenderSnapshots.set(renderedRoute.route, renderedRoute.html);
       },

@@ -1,13 +1,19 @@
 # Gutast AI (gutast.com) 部署指南
 
-**文档状态：** 已实施 V1.0（SEO P0/P1 优化：构建时预渲染、robots/sitemap、JSON-LD、社交分享图、FAQ）；V1.1 新增 Claude IP 风险检测（`/claude-ip` + `/api/ip/*` Pages Function，含密钥与 WAF 配置）；V1.2 更新构建自检命令（多页面预渲染断言）；V1.3 新增 canonical 一致性重写（`public/_redirects`）与 Bing IndexNow 即时提交（`npm run indexnow`）；V1.4 修复 Rollup 4 预渲染快照丢失（`prerenderSnapshotWriteback` 插件，见第 1 节），并修正 `_redirects` 本地验证说明（见第 7 节）；V1.5 新增 Bing 站点认证文件与 IndexNow 密钥的托管规范、首次配置与更换流程（见第 5.1 节），IndexNow 密钥改为根目录 `<key>.txt` 标准布局
-**更新日期：** 2026年11月11日
+**文档状态：** 已实施 V1.0（SEO P0/P1 优化：构建时预渲染、robots/sitemap、JSON-LD、社交分享图、FAQ）；V1.1 新增 Claude IP 风险检测（`/claude-ip` + `/api/ip/*` Pages Function，含密钥与 WAF 配置）；V1.2 更新构建自检命令（多页面预渲染断言）；V1.3 新增 canonical 一致性重写（`public/_redirects`）与 Bing IndexNow 即时提交（`npm run indexnow`）；V1.4 修复 Rollup 4 预渲染快照丢失（`prerenderSnapshotWriteback` 插件，见第 1 节）；V1.5 新增 Bing 站点认证文件与 IndexNow 密钥的托管规范、首次配置与更换流程（见第 5.1 节）；V1.6 **落地页输出平面化**（`dist/<route>.html`，根因与推导见第 1、7 节；第 7 节的 200 rewrite 方案已废弃）并下架 Claude Max 成品号页面（`/claude-max` 301 → `/claude-code`，见第 7 节）
+**更新日期：** 2026年11月30日
 **部署目标：** https://www.gutast.com/
 **关联变更集：** `openspec/changes/seo-p0-p1-optimization/` · `openspec/changes/claude-risk-check/`
 
 ## 1. 构建与预渲染
 
-本项目为 React 18 + Vite 5 多页应用（`/`、`/chatgpt-plus/`、`/claude-code/`、`/claude-max/`、`/faq/`、`/claude-ip/`），通过 `@prerenderer/rollup-plugin` + Puppeteer 在**构建时**将各页面完整渲染 DOM 快照进对应 `dist/<route>/index.html`，爬虫无需执行 JavaScript 即可抓取标题、H1、定价（¥145 起）、对比表、流程与 FAQ。
+本项目为 React 18 + Vite 5 多页应用（`/`、`/chatgpt-plus`、`/claude-code`、`/faq`、`/claude-ip`），通过 `@prerenderer/rollup-plugin` + Puppeteer 在**构建时**将各页面完整渲染 DOM 快照进对应 `dist/<route>.html`（V1.6 起为**平面文件**，不再有 `<route>/index.html` 目录结构），爬虫无需执行 JavaScript 即可抓取标题、H1、定价、对比表、流程与 FAQ。
+
+- **为什么必须平面输出（V1.6 根因）**：Cloudflare Pages 对「目录 + index.html」形式的资产，无斜杠请求会被平台隐式 **308 重定向**到带斜杠形式，且该隐式跳转**优先于** `_redirects` 的 200 rewrite（V1.3 方案因此失效）；而「平面 `<route>.html`」资产的无斜杠请求由平台 pretty-URL 直接返回 200，与 canonical 无斜杠形式天然一致。因此：
+  - 每个落地页模板必须是根目录平面文件 `<route>.html`（不再是 `<route>/index.html`），并加入 `vite.config.ts` 的 `rollupOptions.input`；
+  - 预渲染插件的 `urlModifier` 把插件默认解析出的 `<route>/index.html` bundle key 映射回 `<route>.html`（否则插件 catch-all 找不到该 key，会回退渲染**首页**——表现为所有快照字节数相同且 `<title>` 全是首页标题，构建必查此项）；
+  - 预渲染 `postProcess` 中将 `renderedRoute.outputPath` 设为平面路径，避免插件默认 emit `<route>/index.html` 目录残留（残留一旦部署即退回 308 问题）；
+  - dev 环境由 `landingPageIndexes` 中间件把无斜杠 URL 映射到平面模板（`appType: 'mpa'` 关闭 SPA fallback，防止开发时误渲染首页）。
 
 ```bash
 npm ci
@@ -16,11 +22,13 @@ npm run build    # tsc && vite build（预渲染已内置于 vite build 生命�
 
 - 渲染完成信号：`src/App.tsx` 首次 commit 后 `document.dispatchEvent(new Event('render-event'))`，`vite.config.ts` 的 `rendererOptions.renderAfterDocumentEvent` 监听同一事件。
 - 快照写入保障（V1.4）：Rollup 4 对 bundle 中**已存在同名文件**的重复 asset emit 会静默丢弃新内容（只合并元数据），导致各落地页快照被模板空壳顶替（仅首页因插件先 delete 而幸免）。`vite.config.ts` 的 `prerenderSnapshotWriteback` 插件在渲染完成后将全部路由快照**强制回写**进 bundle，并对「快照缺失 / 空 HTML / `#root` 未挂载」直接抛错使构建失败；构建日志逐页输出 `[prerender] <file> ← snapshot (N bytes)`。**构建日志缺任何一行该输出即视为异常**。
-- 构建后自检（无 JS 内容断言，覆盖全部 6 个预渲染页面，任一页失败则退出码非 0）：
+- 构建后自检（无 JS 内容断言，覆盖全部 6 个预渲染页面，任一页失败则退出码非 0；V1.6 起检查平面路径，并额外断言 dist 中**不得存在** `<route>/index.html` 目录残留）：
 
 ```bash
-node -e "const fs=require('fs');const pages=['','chatgpt-plus/','claude-code/','claude-max/','faq/','claude-ip/'];let fail=0;for(const p of pages){const s=fs.readFileSync('dist/'+p+'index.html','utf8');const kb=Math.round(s.length/102.4)/10;const ok=kb>15&&s.indexOf('<div id=\"root\"></div>')<0;fail+=ok?0:1;console.log(('/'+p).padEnd(15),kb+' KB',ok?'OK':'FAIL (pre-render missing)')}process.exit(fail)"
+node -e "const fs=require('fs');const pages=['claude-cleanup','chatgpt-plus','claude-code','faq','claude-ip'];let fail=0;const s=fs.readFileSync('dist/index.html','utf8');const kb=Math.round(s.length/102.4)/10;const ok=kb>15&&s.indexOf('<div id=\"root\"></div>')<0;fail+=ok?0:1;console.log('/'.padEnd(15),kb+' KB',ok?'OK':'FAIL (pre-render missing)');for(const p of pages){const t=fs.readFileSync('dist/'+p+'.html','utf8');const kb=Math.round(t.length/102.4)/10;const ok=kb>15&&t.indexOf('<div id=\"root\"></div>')<0;fail+=ok?0:1;console.log(('/'+p).padEnd(15),kb+' KB',ok?'OK':'FAIL (pre-render missing)')}for(const p of pages){if(fs.existsSync('dist/'+p+'/index.html')){console.log('STALE DIR:',p+'/index.html');fail++}}process.exit(fail)"
 ```
+
+- **快照独立性断言（V1.6）**：构建日志中 6 行 `[prerender] <file> ← snapshot (N bytes)` 的字节数**必须互不相同**（若全部相同，说明 urlModifier 未生效、所有快照都是首页副本）。
 
 - 首页关键词断言：
 
@@ -62,11 +70,12 @@ node -e "const s=require('fs').readFileSync('dist/index.html','utf8'); console.l
 1. **爬虫可见性**：`curl -s https://www.gutast.com/ | grep -c "代充"` ≥ 1（0 = CSR 空壳上线，检查构建日志中预渲染是否被跳过）。
 2. **robots.txt 可达**：`https://www.gutast.com/robots.txt` 返回 200，含 `Sitemap: https://www.gutast.com/sitemap.xml`。
 3. **sitemap.xml 可达**：`https://www.gutast.com/sitemap.xml` 返回 200。
-4. **canonical 一致性（V1.3）**：`curl -s -o /dev/null -w "%{http_code}" https://www.gutast.com/chatgpt-plus` 应返回 **200**（而非 308）。五个落地页 `/chatgpt-plus` `/claude-code` `/claude-max` `/faq` `/claude-ip` 全部检查；canonical 指向的无斜杠 URL 必须直接 200，不得再 308 跳转到带斜杠版本（`public/_redirects` 负责，规则见第 7 节）。
-5. **搜索引擎提交**：Google Search Console 提交 sitemap；Bing Webmaster Tools 导入 GSC 站点并提交 sitemap（站点所有权用 `BingSiteAuth.xml` 认证，见第 5.1 节）；百度搜索资源平台提交链接（可配合 API/手动推送）。
-6. **Bing IndexNow（V1.3）**：确认 `https://www.gutast.com/d88838edc35a41209b05dfadd23dfda0.txt` 返回 200 后运行 `npm run indexnow`，将全站 URL 即时推送给 Bing（详见第 8 节）。
-7. **Lighthouse SEO 审计**：目标 ≥ 95；同时确认 LCP 元素为首屏文字块而非视频（已通过 video `poster` + `preload="metadata"` 将视频移出 LCP 路径）。
-8. **分享卡片预览**：Slack / Telegram / X 贴链接，确认 1200x630 og-cover.png 与标题正常展示（分享缓存可用各平台 Post Inspector / Card Validator 刷新）。
+4. **canonical 一致性（V1.6 平面输出）**：`curl -s -o NUL -w "%{http_code}" https://www.gutast.com/chatgpt-plus` 应返回 **200**（而非 308）。四个落地页 `/chatgpt-plus` `/claude-code` `/faq` `/claude-ip` 全部检查；带斜杠形式（`/chatgpt-plus/`）应 308 到无斜杠 canonical（方向正确，无需处理）。
+5. **下架产品重定向**：`curl -s -o NUL -w "%{http_code} %{redirect_url}" https://www.gutast.com/claude-max` 应返回 **301 → https://www.gutast.com/claude-code**（带斜杠 `/claude-max/` 同样 301）。
+6. **搜索引擎提交**：Google Search Console 提交 sitemap；Bing Webmaster Tools 导入 GSC 站点并提交 sitemap（站点所有权用 `BingSiteAuth.xml` 认证，见第 5.1 节）；百度搜索资源平台提交链接（可配合 API/手动推送）。
+7. **Bing IndexNow（V1.3）**：确认 `https://www.gutast.com/d88838edc35a41209b05dfadd23dfda0.txt` 返回 200 后运行 `npm run indexnow`，将全站 URL 即时推送给 Bing（详见第 8 节）。
+8. **Lighthouse SEO 审计**：目标 ≥ 95；同时确认 LCP 元素为首屏文字块而非视频（已通过 video `poster` + `preload="metadata"` 将视频移出 LCP 路径）。
+9. **分享卡片预览**：Slack / Telegram / X 贴链接，确认 1200x630 og-cover.png 与标题正常展示（分享缓存可用各平台 Post Inspector / Card Validator 刷新）。
 
 ## 5. 静态资产索引
 
@@ -184,30 +193,35 @@ npx wrangler pages dev dist --port 8788         # 静态产物 + functions/ 本�
 6. 搜索引擎提交：Google Search Console 与百度搜索资源平台提交 `https://www.gutast.com/claude-ip`。
 7. 隐私声明第八节（IP 风险检测工具）随本版本一同上线。
 
-## 7. canonical 一致性重写（public/_redirects，V1.3）
+## 7. canonical 一致性与 `_redirects`（V1.6 重写）
 
-**问题背景**：站点所有 canonical 标签、sitemap.xml、内链统一使用**无斜杠 URL**（如 `https://www.gutast.com/chatgpt-plus`），但 Cloudflare Pages 对无斜杠目录 URL 会隐式 **308 重定向**到带斜杠版本（`/chatgpt-plus/`）。canonical 指向的 URL 自身发生跳转，会向 Google/Bing 发出矛盾信号、稀释规范化信号。
+**问题背景**：站点所有 canonical 标签、sitemap.xml、内链统一使用**无斜杠 URL**（如 `https://www.gutast.com/chatgpt-plus`），但 Cloudflare Pages 对「目录 + index.html」形式的资产，无斜杠请求会被平台隐式 **308 重定向**到带斜杠版本。V1.3 曾用 `_redirects` 200 rewrite 解决，但 **V1.4 部署实测：平台隐式 308 优先于 `_redirects` 的 200 rewrite，rewrite 根本不生效**（`/chatgpt-plus` 仍 308）。
 
-**解决方案**：`public/_redirects` 为五个落地页声明 **200 rewrite**（SPLAT 重写而非跳转），让无斜杠 URL 直接返回 200 内容，与带斜杠版本共存且不产生额外跳转：
+**最终方案（V1.6）**：不靠重定向规则，直接把全部落地页构建为**平面文件** `dist/<route>.html`。平面资产的无斜杠请求由平台 pretty-URL 直接返回 **200**（canonical 形式零跳转）；带斜杠请求则被平台 308 到 canonical 无斜杠形式（方向正确：非 canonical → canonical，属规范跳转，SEO 无损）。此时 `_redirects` 只承担**下架产品的永久重定向**：
 
 ```
-/chatgpt-plus /chatgpt-plus/index.html 200
-/claude-code /claude-code/index.html 200
-/claude-max /claude-max/index.html 200
-/faq /faq/index.html 200
-/claude-ip /claude-ip/index.html 200
+# Canonical URL consistency (SEO): the extensionless URL is the canonical
+# form used in <link rel="canonical">, sitemap.xml and every internal link.
+# Landing pages are built as FLAT files (dist/<route>.html), which Cloudflare
+# Pages serves at the extensionless URL with a direct 200 — no redirect hop.
+# (Directory index files cannot be used here: the platform 308-redirects
+# extensionless requests to the trailing-slash form BEFORE evaluating
+# _redirects, so 200 rewrites like "/route /route/index.html 200" never win.)
+#
+# Product taken down 2026-11-30: permanent-redirect the retired claude-max
+# landing page to the current Claude recharge page (both URL forms).
+/claude-max /claude-code 301
+/claude-max/ /claude-code 301
 ```
 
-- 构建时 `public/` 原样拷贝进 `dist/_redirects`，Cloudflare Pages 自动生效。
-- **新增落地页时必须同步追加一行**，否则该页 canonical 会退回 308 跳转。
-- ⚠️ **本地 `npx wrangler pages dev` 无法验证本规则**（V1.4 实测）：wrangler 本地模拟的资产层会对无斜杠 URL 先行 308（连与目录无关的 rewrite 规则也被跳过），与生产的 `_redirects` 处理顺序不一致；官方文档明确生产环境「Redirects are always followed, regardless of whether or not an asset matches」。**以部署后线上验证为准**：
+- **新增落地页**：新建根目录平面模板 `<route>.html` → 加入 `rollupOptions.input` 与 `prerenderRoutes` →（dev 兼容）加入 `landingPageIndexes` 路由列表。**无需**再改 `_redirects`。
+- **下架产品页**：不要直接删文件了事——保留一条 `/<retired> /<replacement> 301` 规则（两种斜杠形式都要写），把已收录 URL 的权重导流到替代页；同时清理 sitemap.xml、内链与 JSON-LD 中的相关条目。
+- **注意 wrangler 本地 dev 依然验证不了上述行为**（本地资产层与生产处理顺序不同），**以部署后线上验证为准**：
 
   ```bash
-  curl -s -o /dev/null -w "%{http_code} %{url_effective}\n" https://www.gutast.com/chatgpt-plus
-  # 期望直接 200，url_effective 仍为无斜杠 URL（无 308 中间跳）
+  curl -s -o NUL -w "%{http_code} %{redirect_url}" https://www.gutast.com/chatgpt-plus   # 期望 200（无跳转）
+  curl -s -o NUL -w "%{http_code} %{redirect_url}" https://www.gutast.com/claude-max    # 期望 301 → /claude-code
   ```
-
-- 若部署后线上仍返回 308：说明生产资产层的隐式跳转优先于 `_redirects` rewrite。此时 SEO 影响有限（308 为永久重定向，Google/Bing 会归并信号），但稳妥做法是将 canonical/og:url/sitemap/内链统一改为带斜杠形式，与平台实际 200 出口保持一致（属于一次性全局替换）。
 
 ## 8. Bing IndexNow 即时提交（V1.3）
 

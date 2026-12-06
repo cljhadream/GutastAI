@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/UI/favicon-48.png" />
+    <link rel="icon" type="image/webp" href="/UI/logo/72_72.webp" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/UI/apple-touch-icon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F8FAFC" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#06070B" />
+
+    <!-- SEO meta baked at build time: Codex reset tracker. H1 (in React)
+         carries the single topic "Codex 重置追踪". -->
+    <title>Codex 重置追踪 - 今天是否重置/最近重置/重置历史｜Gutast AI</title>
+    <!-- Description: ~40 CJK-equivalent chars. One core value, no price/promise. -->
+    <meta
+      name="description"
+      content="追踪 OpenAI Codex 的额度重置：今天是否重置、最近一次重置详情、重置统计与完整历史，含中文翻译与原文链接，UTC 跨天自动更新。"
+    />
+    <meta
+      name="keywords"
+      content="Codex 重置, Codex reset, Codex 额度重置, ChatGPT Codex 重置, Codex 5小时额度, Codex 每周额度, banked reset, 备用重置, Codex 重置时间, Codex 重置记录, Tibo Codex, thsottiaux, Codex 限流"
+    />
+    <link rel="canonical" href="https://www.gutast.com/codex-reset" />
+
+    <!-- Open Graph -->
+    <meta property="og:title" content="Codex 重置追踪 - 今天是否重置/最近重置/重置历史｜Gutast AI" />
+    <meta
+      property="og:description"
+      content="追踪 OpenAI Codex 的额度重置：今天是否重置、最近一次重置详情、重置统计与完整历史，含中文翻译与原文链接，UTC 跨天自动更新。"
+    />
+    <meta property="og:url" content="https://www.gutast.com/codex-reset" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Gutast AI" />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:image" content="https://www.gutast.com/UI/og-cover.png" />
+    <meta property="og:image:secure_url" content="https://www.gutast.com/UI/og-cover.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Gutast AI Codex 重置追踪" />
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Codex 重置追踪 - 今天是否重置/最近重置/重置历史｜Gutast AI" />
+    <meta
+      name="twitter:description"
+      content="追踪 OpenAI Codex 的额度重置：今天是否重置、最近一次重置详情、重置统计与完整历史，含中文翻译与原文链接，UTC 跨天自动更新。"
+    />
+    <meta name="twitter:image" content="https://www.gutast.com/UI/og-cover.png" />
+    <meta name="twitter:image:alt" content="Gutast AI Codex 重置追踪" />
+
+    <!-- Structured data: Organization (same @id as all pages) + BreadcrumbList
+         + FAQPage. The FAQPage mainEntity mirrors the visible FAQ in
+         src/pages/codex-reset/CodexResetPage.tsx VERBATIM — edit both together.
+         FAQ rich results are restricted to authoritative sites since 2023; this
+         markup mainly helps machine comprehension. -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://www.gutast.com/#organization",
+            "name": "Gutast AI",
+            "slogan": "Good Taste, Top AI — 好品味，先用上顶尖 AI",
+            "legalName": "深圳市优品家居材料科技有限公司",
+            "duns": "710229185",
+            "url": "https://www.gutast.com/",
+            "logo": "https://www.gutast.com/UI/logo/300_300.webp",
+            "email": "475290875@qq.com",
+            "contactPoint": {
+              "@type": "ContactPoint",
+              "contactType": "customer service",
+              "email": "475290875@qq.com",
+              "availableLanguage": ["zh-CN"]
+            }
+          },
+          {
+            "@type": "BreadcrumbList",
+            "@id": "https://www.gutast.com/codex-reset#breadcrumb",
+            "itemListElement": [
+              {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "首页",
+                "item": "https://www.gutast.com/"
+              },
+              {
+                "@type": "ListItem",
+                "position": 2,
+                "name": "Codex 重置追踪",
+                "item": "https://www.gutast.com/codex-reset"
+              }
+            ]
+          },
+          {
+            "@type": "FAQPage",
+            "@id": "https://www.gutast.com/codex-reset#faq",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "Codex 的重置是什么？",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Codex 按 5 小时和每周窗口计算用量。OpenAI Codex 负责人 Tibo 会在额度异常或活动时，通过 X（@thsottiaux）宣布重置全体用户的额度窗口，这就是本页追踪的「重置」。"
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "备用重置（banked reset）怎么兑换？",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "需手动兑换：Codex 应用内打开 个人资料 → Usage 点击兑换；或在 Codex CLI 执行 /usage。"
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "本页数据多久更新一次？",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "本页会跟随最新公告自动更新，打开页面即为最新的重置状态与统计。"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/pages/codex-reset/main.tsx"></script>
+  </body>
+</html>

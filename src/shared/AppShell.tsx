@@ -11,7 +11,14 @@ import { QR_SRC } from './data';
 
 type Theme = 'dark' | 'light';
 
-export type PageId = 'claude-cleanup' | 'home' | 'chatgpt-plus' | 'claude-code' | 'claude-max' | 'faq' | 'claude-ip';
+export type PageId =
+  | 'claude-cleanup'
+  | 'home'
+  | 'chatgpt-plus'
+  | 'claude-code'
+  | 'faq'
+  | 'claude-ip'
+  | 'codex-reset';
 
 // Scoped styles: particle grid, flowing gradient text, ignite pulse, modal
 // entrance. All keyframes are prefixed with `xa-` to avoid collisions with
@@ -79,13 +86,16 @@ const SCOPED_CSS = `
 const NAV_LINKS: { href: string; label: string; pulse?: boolean; primary?: boolean }[] = [
   { href: '/chatgpt-plus', label: 'ChatGPT Plus 充值', primary: true },
   { href: '/claude-code', label: 'Claude 会员代充', pulse: true, primary: true },
-  { href: '/claude-max', label: 'MAX 成品号套餐', pulse: true, primary: true },
   // Label is product-scoped: the demo video records the ChatGPT flow only,
   // so visitors on the Claude page don't expect a Claude recording there.
   { href: '/chatgpt-plus#video-section', label: 'ChatGPT 充值实录' },
   { href: '/chatgpt-plus#why-section', label: '防坑保障' },
   { href: '/claude-ip', label: 'Claude IP 检测', primary: true },
+  { href: '/codex-reset', label: 'Codex 重置追踪' },
   { href: '/faq', label: '常见问题' },
+  // Newest offering: the Codex subscription product. Appended last so the nav
+  // stays a stable list and the freshest item sits at the end.
+  { href: '/chatgpt-plus#pricing-section', label: 'Codex 订阅套餐', primary: true },
 ];
 
 // Footer directories: product links and legal pages keep their full keyword
@@ -96,8 +106,8 @@ const FOOTER_PRODUCT_LINKS = [
   { href: '/claude-cleanup', label: 'Claude 封号清理工具' },
   { href: '/chatgpt-plus', label: 'ChatGPT Plus 充值' },
   { href: '/claude-code', label: 'Claude 会员代充' },
-  { href: '/claude-max', label: 'MAX 成品号套餐' },
   { href: '/claude-ip', label: 'Claude IP 检测' },
+  { href: '/codex-reset', label: 'Codex 重置追踪' },
   { href: '/faq', label: '常见问题' },
 ];
 
@@ -189,9 +199,24 @@ export const WechatIcon = ({ className }: { className?: string }) => {
 interface AppShellProps {
   children: ReactNode;
   currentPage?: PageId;
+  hideFooter?: boolean;
+  hideSalesChrome?: boolean;
+  /**
+   * Gate for the build-time prerender "render-event". Defaults to true for
+   * pages that render synchronously. A page whose content IS asynchronously
+   * fetched passes false until its data has loaded, so the crawler snapshot is
+   * not captured as an empty-state shell.
+   */
+  prerenderReady?: boolean;
 }
 
-export default function AppShell({ children, currentPage }: AppShellProps) {
+export default function AppShell({
+  children,
+  currentPage,
+  hideFooter = false,
+  hideSalesChrome = false,
+  prerenderReady = true,
+}: AppShellProps) {
   // Initial theme: saved manual choice wins, otherwise follow the OS preference.
   const [theme, setTheme] = useState<Theme>(() => {
     if (typeof window === 'undefined') return 'dark';
@@ -208,9 +233,12 @@ export default function AppShell({ children, currentPage }: AppShellProps) {
 
   // Signal the build-time prerenderer that React has committed the full DOM,
   // so the crawler-visible HTML snapshot is captured after render (SEO R1).
+  // Gated by `prerenderReady` so pages with fetched content snapshot only once
+  // their data has arrived (see AppShellProps).
   useEffect(() => {
+    if (!prerenderReady) return;
     document.dispatchEvent(new Event('render-event'));
-  }, []);
+  }, [prerenderReady]);
 
   // Tag <html> while the page is mounted so the native scrollbar blends with
   // the page theme (a light scrollbar track reads as a blank strip on dark bg).
@@ -331,15 +359,17 @@ export default function AppShell({ children, currentPage }: AppShellProps) {
                   {theme === 'dark' ? '🌙' : '☀️'}
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() => openModal('客服专席')}
-                  className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-wechat to-wechat-dark px-4 py-2.5 text-sm font-bold text-white shadow-glow-wechat transition hover:shadow-glow-wechat-lg active:scale-95 sm:px-5"
-                >
-                  <WechatIcon className="h-5 w-5" />
-                  {/* Label hidden on the narrowest screens to keep the header row from overflowing */}
-                  <span className="hidden whitespace-nowrap sm:inline">微信扫码咨询</span>
-                </button>
+                {!hideSalesChrome && (
+                  <button
+                    type="button"
+                    onClick={() => openModal('客服专席')}
+                    className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-wechat to-wechat-dark px-4 py-2.5 text-sm font-bold text-white shadow-glow-wechat transition hover:shadow-glow-wechat-lg active:scale-95 sm:px-5"
+                  >
+                    <WechatIcon className="h-5 w-5" />
+                    {/* Label hidden on the narrowest screens to keep the header row from overflowing */}
+                    <span className="hidden whitespace-nowrap sm:inline">微信扫码咨询</span>
+                  </button>
+                )}
 
                 {/* Mobile-only hamburger toggling the product nav panel below */}
                 <button
@@ -389,7 +419,8 @@ export default function AppShell({ children, currentPage }: AppShellProps) {
           <main>{children}</main>
 
           {/* ================= Footer ================= */}
-          <footer className="border-t border-hyper-lightBorder pb-28 text-xs text-slate-400 dark:border-hyper-darkBorder lg:pb-12">
+          {!hideFooter && (
+            <footer className="border-t border-hyper-lightBorder pb-28 text-xs text-slate-400 dark:border-hyper-darkBorder lg:pb-12">
             <div className="mx-auto max-w-6xl px-6">
               {/* Top row: brand blurb + product/legal directories */}
               <div className="grid grid-cols-2 gap-x-8 gap-y-10 py-12 md:grid-cols-12">
@@ -515,11 +546,13 @@ export default function AppShell({ children, currentPage }: AppShellProps) {
                 </div>
               </div>
             </div>
-          </footer>
+            </footer>
+          )}
 
           {/* ================= Sticky conversion components ================= */}
           {/* Desktop floating CTA (appears after scrolling past the hero) */}
-          <button
+          {!hideSalesChrome && (
+            <button
             type="button"
             onClick={() => openModal('企微专席')}
             aria-hidden={!scrolled}
@@ -529,10 +562,12 @@ export default function AppShell({ children, currentPage }: AppShellProps) {
           >
             <WechatIcon className="h-5 w-5" />
             {cleanupGuide ? "联系 KYC 客服" : "微信扫码 · 顾问秒回"}
-          </button>
+            </button>
+          )}
 
           {/* Mobile bottom bar */}
-          <div className="fixed inset-x-0 bottom-0 z-40 border-t border-hyper-lightBorder bg-hyper-lightBg/90 px-4 pb-[env(safe-area-inset-bottom)] pt-3 backdrop-blur-xl dark:border-hyper-darkBorder dark:bg-hyper-darkBg/90 lg:hidden">
+          {!hideSalesChrome && (
+            <div className="fixed inset-x-0 bottom-0 z-40 border-t border-hyper-lightBorder bg-hyper-lightBg/90 px-4 pb-[env(safe-area-inset-bottom)] pt-3 backdrop-blur-xl dark:border-hyper-darkBorder dark:bg-hyper-darkBg/90 lg:hidden">
             <button
               type="button"
               onClick={() => openModal('快速办理通道')}
@@ -542,10 +577,11 @@ export default function AppShell({ children, currentPage }: AppShellProps) {
               {cleanupGuide ? "联系 KYC 客服" : "微信扫码 · ¥129 起办理"}
               <span className="rounded-md bg-black/20 px-2 py-0.5 font-mono text-[11px] font-medium opacity-90">{cleanupGuide ? "企业微信" : "无需密码 · 几分钟到账"}</span>
             </button>
-          </div>
+            </div>
+          )}
 
           {/* ================= WeChat modal ================= */}
-          {modalService && (
+          {!hideSalesChrome && modalService && (
             <div
               className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
               onClick={(e) => {

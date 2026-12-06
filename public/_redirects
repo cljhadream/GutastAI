@@ -1,16 +1,13 @@
 # Canonical URL consistency (SEO): the extensionless URL is the canonical
 # form used in <link rel="canonical">, sitemap.xml and every internal link.
-# Cloudflare Pages normally maps /route -> /route/index.html and issues an
-# implicit 308 to the trailing-slash form, so the canonical URL itself would
-# redirect — a signal-diluting mismatch for Google/Bing. These 200 rewrites
-# serve the same prerendered asset directly: the canonical URL responds 200
-# with no redirect hop.
+# Landing pages are built as FLAT files (dist/<route>.html), which Cloudflare
+# Pages serves at the extensionless URL with a direct 200 — no redirect hop.
+# (Directory index files cannot be used here: the platform 308-redirects
+# extensionless requests to the trailing-slash form BEFORE evaluating
+# _redirects, so 200 rewrites like "/route /route/index.html 200" never win.)
 #
 # Docs: https://developers.cloudflare.com/pages/configuration/redirects/
-/chatgpt-plus /chatgpt-plus/index.html 200
-/claude-code /claude-code/index.html 200
-/claude-max /claude-max/index.html 200
-/faq /faq/index.html 200
-/claude-ip /claude-ip/index.html 200
-/blog /blog/index.html 200
-
+# Product taken down 2026-11-30: permanent-redirect the retired claude-max
+# landing page to the current Claude recharge page (both URL forms).
+/claude-max /claude-code 301
+/claude-max/ /claude-code 301

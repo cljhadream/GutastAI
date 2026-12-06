@@ -1,0 +1,16 @@
+{
+  "name": "codex-reset-feed",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Refresh the Codex reset feed from codex-resets.com and publish it to Cloudflare KV.",
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "refresh": "node scripts/refresh-feed.mjs"
+  },
+  "dependencies": {
+    "wrangler": "^4"
+  }
+}

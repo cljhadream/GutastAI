@@ -30,6 +30,14 @@ Gutast AI 的官方网站与内容矩阵，面向重度 AI Coding 使用者，�
 
 > 竞品圈共识：Claude 封号的主要因素是 **IP 不稳定与国家级跳变**，其次是短时间高强度使用。订阅前用免费工具自检一遍，比事后申诉解封成本低得多。
 
+### Codex 重置追踪（免费在线页面）
+
+追踪 OpenAI Codex 负责人 Tibo 在 X 上宣布的额度重置：
+
+- 今天是否重置（UTC 跨天自动更新，无需刷新）
+- 最近一次重置详情（时间可在 UTC / 本地间切换、相对时间、中文翻译、原文链接、备用重置兑换方法）
+- 重置统计与完整历史；数据跟随最新公告自动更新
+
 ### 官方订阅办理（Claude 充值 / ChatGPT Plus 充值）
 
 - **Claude Pro / Max 充值**：自有账号办理，无需提供账号密码，支持正常续费
@@ -61,6 +69,7 @@ Gutast AI 的官方网站与内容矩阵，面向重度 AI Coding 使用者，�
 
 - **首页**：[gutast.com](https://www.gutast.com)
 - **Claude IP 风控检测**：[gutast.com/claude-ip](https://www.gutast.com/claude-ip)
+- **Codex 重置追踪**：[gutast.com/codex-reset](https://www.gutast.com/codex-reset)
 - **ChatGPT Plus / Codex 充值**：[gutast.com/chatgpt-plus](https://www.gutast.com/chatgpt-plus)
 - **Claude Code 充值**：[gutast.com/claude-code](https://www.gutast.com/claude-code)
 - **FAQ**：[gutast.com/faq](https://www.gutast.com/faq)

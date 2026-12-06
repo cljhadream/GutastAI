@@ -23,7 +23,7 @@ export interface Plan {
   label: string;      // Eyebrow tag above the plan name
   name: string;
   price: number;      // Monthly price in CNY (entry price when `options` exists)
-  desc: string;
+  desc?: string;      // Optional: omitted for well-known products
   cta: string;
   service: string;    // Service name passed to the modal
   featured?: boolean; // Recommended card (HOT, glow border)
@@ -93,8 +93,9 @@ export const WALKTHROUGH_STEPS = [
 // Claude membership plans: Pro recharged on the customer's own account
 // (iOS in-app purchase only — the cheaper ¥145 web-channel recharged plan has
 // been discontinued due to rising cost). Max tiers now come as finished
-// accounts (first login included + Google full-price subscription) or
-// recharge-only, plus a South-America KYC assistance service.
+// accounts (15-min first-login delivery, no ban coverage, KYC-verified
+// account + IP) or recharge to the customer's own KYC-verified account,
+// plus a South-America KYC assistance service.
 export const CLAUDE_PLANS: Plan[] = [
   {
     label: 'Essential',
@@ -109,26 +110,24 @@ export const CLAUDE_PLANS: Plan[] = [
     label: 'Pro Power',
     name: 'Claude Max 5x',
     price: 1199,
-    desc: '5 倍使用额度，高频对话、深度调研与 Claude Code 重度开发进阶之选。',
     cta: '立即开通 Max 5x',
-    service: 'Claude Max 5x（成品号 ¥1299 / 仅充值 ¥1199）',
+    service: 'Claude Max 5x（谷歌内购成品号 ¥1299 / 充自己过KYC账号 ¥1199）',
     featured: true,
     badge: '🔥 高频用户首选',
     options: [
-      { name: '成品号', desc: '包首登 · 包谷歌 125$ 正价订阅', price: 1299 },
-      { name: '仅充值', desc: '谷歌 125$ 正价订阅', price: 1199 },
+      { name: '谷歌内购成品号', desc: '包交付 15 分钟内首登 · 不包封号 · 含过KYC账号+IP', price: 1299 },
+      { name: '充自己过KYC账号', desc: '谷歌 125$ 正价订阅', price: 1199 },
     ],
   },
   {
     label: 'Max Ultra',
     name: 'Claude Max 20x',
     price: 2199,
-    desc: '20 倍顶配额度，全天候重度使用与团队场景，支持对公付款与代开发票。',
     cta: '添加企微 · 咨询 20x',
-    service: 'Claude Max 20x（成品号 ¥2399 / 仅充值 ¥2199）',
+    service: 'Claude Max 20x（谷歌内购成品号 ¥2399 / 充自己过KYC账号 ¥2199）',
     options: [
-      { name: '成品号', desc: '包首登 · 包谷歌 250$ 正价订阅', price: 2399 },
-      { name: '仅充值', desc: '谷歌 250$ 正价订阅', price: 2199 },
+      { name: '谷歌内购成品号', desc: '包交付 15 分钟内首登 · 不包封号 · 含过KYC账号+IP', price: 2399 },
+      { name: '充自己过KYC账号', desc: '谷歌 250$ 正价订阅', price: 2199 },
     ],
   },
   {
@@ -214,7 +213,7 @@ export const FAQ_ITEMS: FaqItem[] = [
   },
   {
     q: 'Claude 代充套餐怎么选？',
-    a: 'Claude Pro ¥158/月（仅 iOS 直充，原 ¥145 官网充值已下架）适合日常对话与轻度编程；Max 5x 分成品号 ¥1299 / 仅充值 ¥1199 两档；Max 20x 分成品号 ¥2399 / 仅充值 ¥2199 两档，成品号包首登并包含谷歌正价订阅。另有南美区过代过 KYC ¥180，90% 以上成功率，不成功退全款。已有会员可补差价升级，顾问可按您的用量推荐最省的方案。',
+    a: 'Claude Pro ¥158/月（仅 iOS 直充，原 ¥145 官网充值已下架）适合日常对话与轻度编程；Max 5x 分谷歌内购成品号 ¥1299 / 充自己过KYC账号 ¥1199 两档；Max 20x 分谷歌内购成品号 ¥2399 / 充自己过KYC账号 ¥2199 两档，成品号包交付 15 分钟内首登、不包封号、含过 KYC 账号+IP，充值档含谷歌正价订阅。另有南美区过代过 KYC ¥180，90% 以上成功率，不成功退全款。已有会员可补差价升级，顾问可按您的用量推荐最省的方案。',
     topic: 'claude',
   },
   {
