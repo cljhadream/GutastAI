@@ -10,9 +10,10 @@ export const FEED_PATH = '/data/codex-resets.json';
 
 /**
  * id of the inert <script type="application/json"> element the page renders to
- * persist the confirmed resets into the prerendered HTML. At runtime the page
- * reads it back as the initial state, so a failed live fetch still shows the
- * content captured at build time (see specs/codex-reset-tracker: resilience).
+ * persist the feed generation time and confirmed resets into the prerendered
+ * HTML. At runtime the page reads it back as the initial state, so a failed
+ * live fetch still shows the content captured at build time (see
+ * specs/codex-reset-tracker: resilience).
  */
 export const SNAPSHOT_ELEMENT_ID = 'codex-reset-snapshot';
 
@@ -113,10 +114,11 @@ export function normalizeRecords(raw: unknown): ResetRecord[] {
 }
 
 /**
- * Validate the feed document shape and return the confirmed records. Throws on
- * a structurally invalid feed so the caller can fall back to its snapshot.
+ * Validate the feed document shape and return its generation time plus the
+ * confirmed records. Throws on a structurally invalid feed so the caller can
+ * fall back to its snapshot.
  */
-export function parseFeed(raw: unknown): ResetRecord[] {
+export function parseFeedDoc(raw: unknown): { generatedAt: string; resets: ResetRecord[] } {
   if (!raw || typeof raw !== 'object') {
     throw new Error('codex-reset feed: not a JSON object');
   }
@@ -130,30 +132,43 @@ export function parseFeed(raw: unknown): ResetRecord[] {
   if (!Array.isArray(feed.resets)) {
     throw new Error('codex-reset feed: missing resets array');
   }
-  return normalizeRecords(feed.resets);
+  return { generatedAt: feed.generatedAt, resets: normalizeRecords(feed.resets) };
 }
 
 /** Fetch and validate the live feed. Rejects on any failure. */
-export async function fetchResets(): Promise<ResetRecord[]> {
+export async function fetchFeed(): Promise<{ generatedAt: string; resets: ResetRecord[] }> {
   const response = await fetch(FEED_PATH, { cache: 'no-cache' });
   if (!response.ok) {
     throw new Error(`codex-reset feed: HTTP ${response.status}`);
   }
-  return parseFeed(await response.json());
+  return parseFeedDoc(await response.json());
+}
+
+/** Content embedded in the prerendered HTML and read back as the initial state. */
+export interface FeedSnapshot {
+  /** Feed generation time, or null when no snapshot was captured. */
+  generatedAt: string | null;
+  resets: ResetRecord[];
 }
 
 /**
- * Read the confirmed resets embedded in the prerendered HTML. Returns an empty
- * list in dev (no prerender) or when the element is absent/malformed.
+ * Read the snapshot embedded in the prerendered HTML. Returns an empty snapshot
+ * in dev (no prerender) or when the element is absent/malformed.
  */
-export function readPrerenderedResets(): ResetRecord[] {
-  if (typeof document === 'undefined') return [];
+export function readPrerenderedSnapshot(): FeedSnapshot {
+  const empty: FeedSnapshot = { generatedAt: null, resets: [] };
+  if (typeof document === 'undefined') return empty;
   const text = document.getElementById(SNAPSHOT_ELEMENT_ID)?.textContent;
-  if (!text) return [];
+  if (!text) return empty;
   try {
-    return normalizeRecords(JSON.parse(text));
+    const parsed = JSON.parse(text) as Record<string, unknown> | null;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return empty;
+    return {
+      generatedAt: isUtcIso(parsed.generatedAt) ? parsed.generatedAt : null,
+      resets: normalizeRecords(parsed.resets),
+    };
   } catch {
-    return [];
+    return empty;
   }
 }
 

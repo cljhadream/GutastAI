@@ -3,9 +3,9 @@ import AppShell, { WechatIcon } from '../../shared/AppShell';
 import {
   SNAPSHOT_ELEMENT_ID,
   averageIntervalMs,
-  fetchResets,
+  fetchFeed,
   longestWaitMs,
-  readPrerenderedResets,
+  readPrerenderedSnapshot,
   todayStatus,
   totalResets,
   type ResetRecord,
@@ -57,8 +57,8 @@ const FAQ: { q: string; a: string }[] = [
 ];
 
 /** Serialize the snapshot for an inline <script>; escape "<" so text can't close it early. */
-const serializeSnapshot = (resets: ResetRecord[]): string =>
-  JSON.stringify(resets).replace(/</g, '\\u003c');
+const serializeSnapshot = (generatedAt: string | null, resets: ResetRecord[]): string =>
+  JSON.stringify({ generatedAt, resets }).replace(/</g, '\\u003c');
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -208,8 +208,12 @@ function CodexSubscribeCta() {
 export default function CodexResetPage() {
   // Initial state comes from the build-time snapshot embedded in the HTML, so a
   // failed live fetch still shows the content a crawler sees. In dev the
-  // element is absent and this is simply [].
-  const [resets, setResets] = useState<ResetRecord[]>(readPrerenderedResets);
+  // element is absent and this is simply empty.
+  const [snapshot] = useState(readPrerenderedSnapshot);
+  const [resets, setResets] = useState<ResetRecord[]>(snapshot.resets);
+  // Feed generation time shown as "数据更新于 …"; mirrors the snapshot until the
+  // live fetch succeeds (kept identical to the prerender so hydration matches).
+  const [generatedAt, setGeneratedAt] = useState<string | null>(snapshot.generatedAt);
   const [now, setNow] = useState(() => Date.now());
   // Gates the prerender "render-event" (see AppShell): the build snapshot must
   // be captured only after the feed has loaded, otherwise crawlers get an
@@ -225,9 +229,12 @@ export default function CodexResetPage() {
   // Runtime refresh from the fixed feed path. On failure, keep the snapshot.
   useEffect(() => {
     let cancelled = false;
-    fetchResets()
-      .then((data) => {
-        if (!cancelled) setResets(data);
+    fetchFeed()
+      .then((feed) => {
+        if (!cancelled) {
+          setResets(feed.resets);
+          setGeneratedAt(feed.generatedAt);
+        }
       })
       .catch(() => {
         /* keep the prerendered snapshot */
@@ -268,13 +275,14 @@ export default function CodexResetPage() {
       currentPage="codex-reset"
       hideFooter
       hideSalesChrome
+      hideNavLinks
       prerenderReady={loaded}
     >
       {/* Build-time snapshot: the client reads this back as its initial state. */}
       <script
         type="application/json"
         id={SNAPSHOT_ELEMENT_ID}
-        dangerouslySetInnerHTML={{ __html: serializeSnapshot(resets) }}
+        dangerouslySetInnerHTML={{ __html: serializeSnapshot(generatedAt, resets) }}
       />
 
       <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
@@ -690,6 +698,17 @@ export default function CodexResetPage() {
             </a>{' '}
             汇总；重置以 OpenAI 官方为准。
           </span>
+          {generatedAt && (
+            <>
+              <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
+                ·
+              </span>
+              <span className="font-mono text-[11px]">
+                数据更新于{' '}
+                <time dateTime={generatedAt}>{formatTime(generatedAt, tz)}</time>
+              </span>
+            </>
+          )}
         </div>
       </div>
     </AppShell>

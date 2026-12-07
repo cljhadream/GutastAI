@@ -83,7 +83,7 @@ const SCOPED_CSS = `
 // `primary` links appear in the desktop header nav; the rest only show in the
 // mobile hamburger panel (vertical list has room for them) and the footer,
 // otherwise 7 inline links overflow the header and wrap onto two lines.
-const NAV_LINKS: { href: string; label: string; pulse?: boolean; primary?: boolean }[] = [
+const NAV_LINKS: { href: string; label: string; pulse?: boolean; primary?: boolean; external?: boolean }[] = [
   { href: '/chatgpt-plus', label: 'ChatGPT Plus 充值', primary: true },
   { href: '/claude-code', label: 'Claude 会员代充', pulse: true, primary: true },
   // Label is product-scoped: the demo video records the ChatGPT flow only,
@@ -95,6 +95,9 @@ const NAV_LINKS: { href: string; label: string; pulse?: boolean; primary?: boole
   // Newest offering: the Codex reset tracker. Promoted to the desktop header
   // and kept last so the freshest page is reachable from every page.
   { href: '/codex-reset', label: 'Codex 重置追踪', primary: true },
+  // Official shop on a third-party marketplace: opens in a new tab so the
+  // visitor keeps this site as their fallback entry point.
+  { href: 'https://www.16688.com.cn/shop/GUTAST', label: '在线商城', primary: true, external: true },
 ];
 
 // Footer directories: product links and legal pages keep their full keyword
@@ -210,6 +213,13 @@ interface AppShellProps {
   hideFooter?: boolean;
   hideSalesChrome?: boolean;
   /**
+   * Tool-page mode: hide the cross-page product links (desktop nav + mobile
+   * hamburger panel) and keep only the brand link back to the homepage. Mirrors
+   * the standalone header used by /claude-ip, for pages that are tools rather
+   * than marketing landings.
+   */
+  hideNavLinks?: boolean;
+  /**
    * Gate for the build-time prerender "render-event". Defaults to true for
    * pages that render synchronously. A page whose content IS asynchronously
    * fetched passes false until its data has loaded, so the crawler snapshot is
@@ -223,6 +233,7 @@ export default function AppShell({
   currentPage,
   hideFooter = false,
   hideSalesChrome = false,
+  hideNavLinks = false,
   prerenderReady = true,
 }: AppShellProps) {
   // Initial theme: saved manual choice wins, otherwise follow the OS preference.
@@ -335,25 +346,30 @@ export default function AppShell({
               </a>
 
               {/* Cross-page nav: primary product links only, nowrap so labels
-                  never wrap even if fonts render wider than estimated */}
-              <nav className="hidden items-center gap-5 text-sm font-semibold text-slate-600 lg:flex dark:text-slate-300">
-                {NAV_LINKS.filter((link) => link.primary).map((link) => {
-                  const active = isActive(link.href, currentPage);
-                  return (
-                    <a
-                      key={link.href}
-                      href={link.href}
-                      aria-current={active ? 'page' : undefined}
-                      className={`flex items-center gap-1.5 whitespace-nowrap transition hover:text-hyper-orange ${
-                        active ? 'text-hyper-orange' : ''
-                      }`}
-                    >
-                      <span>{link.label}</span>
-                      {link.pulse && <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />}
-                    </a>
-                  );
-                })}
-              </nav>
+                  never wrap even if fonts render wider than estimated. Hidden in
+                  tool-page mode so only the brand/home link remains. */}
+              {!hideNavLinks && (
+                <nav className="hidden items-center gap-5 text-sm font-semibold text-slate-600 lg:flex dark:text-slate-300">
+                  {NAV_LINKS.filter((link) => link.primary).map((link) => {
+                    const active = !link.external && isActive(link.href, currentPage);
+                    return (
+                      <a
+                        key={link.href}
+                        href={link.href}
+                        target={link.external ? '_blank' : undefined}
+                        rel={link.external ? 'noopener noreferrer' : undefined}
+                        aria-current={active ? 'page' : undefined}
+                        className={`flex items-center gap-1.5 whitespace-nowrap transition hover:text-hyper-orange ${
+                          active ? 'text-hyper-orange' : ''
+                        }`}
+                      >
+                        <span>{link.label}</span>
+                        {link.pulse && <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />}
+                      </a>
+                    );
+                  })}
+                </nav>
+              )}
 
               {/* Controls: hamburger first so the CTA stays closest to the thumb */}
               <div className="flex items-center gap-2.5 sm:gap-3.5">
@@ -380,33 +396,37 @@ export default function AppShell({
                 )}
 
                 {/* Mobile-only hamburger toggling the product nav panel below */}
-                <button
-                  type="button"
-                  onClick={() => setNavOpen((v) => !v)}
-                  className="rounded-xl border border-hyper-lightBorder p-2 text-slate-600 shadow-sm transition hover:border-hyper-orange/50 active:scale-95 sm:p-2.5 lg:hidden dark:border-hyper-darkBorder dark:text-slate-300"
-                  title={navOpen ? '关闭导航' : '打开导航'}
-                  aria-label={navOpen ? '关闭导航' : '打开导航'}
-                  aria-expanded={navOpen}
-                >
-                  {navOpen ? '✕' : '☰'}
-                </button>
+                {!hideNavLinks && (
+                  <button
+                    type="button"
+                    onClick={() => setNavOpen((v) => !v)}
+                    className="rounded-xl border border-hyper-lightBorder p-2 text-slate-600 shadow-sm transition hover:border-hyper-orange/50 active:scale-95 sm:p-2.5 lg:hidden dark:border-hyper-darkBorder dark:text-slate-300"
+                    title={navOpen ? '关闭导航' : '打开导航'}
+                    aria-label={navOpen ? '关闭导航' : '打开导航'}
+                    aria-expanded={navOpen}
+                  >
+                    {navOpen ? '✕' : '☰'}
+                  </button>
+                )}
               </div>
             </div>
 
             {/* Mobile nav panel: mirrors the desktop links; tap a link to navigate
                 and collapse. Rendered inside <header> so it sticks with it. */}
-            {navOpen && (
+            {!hideNavLinks && navOpen && (
               <nav
                 aria-label="产品导航"
                 className="max-h-[calc(100vh-4rem)] overflow-y-auto border-t border-hyper-lightBorder bg-hyper-lightBg/95 px-4 py-3 backdrop-blur-xl lg:hidden dark:border-hyper-darkBorder dark:bg-hyper-darkBg/95"
               >
                 <ul className="space-y-1">
                   {NAV_LINKS.map((link) => {
-                    const active = isActive(link.href, currentPage);
+                    const active = !link.external && isActive(link.href, currentPage);
                     return (
                       <li key={link.href}>
                         <a
                           href={link.href}
+                          target={link.external ? '_blank' : undefined}
+                          rel={link.external ? 'noopener noreferrer' : undefined}
                           aria-current={active ? 'page' : undefined}
                           onClick={() => setNavOpen(false)}
                           className={`flex items-center justify-between gap-2 rounded-xl px-3 py-3 text-base font-semibold transition hover:bg-hyper-orange/10 hover:text-hyper-orange ${
