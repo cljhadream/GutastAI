@@ -1,5 +1,5 @@
 import AppShell, { useOpenWechatModal, WechatIcon } from '../../shared/AppShell';
-import { FAQ_ITEMS, PROMISES, STEPS } from '../../shared/data';
+import { FAQ_ITEMS, PROMISES, SHOP_NAME, SHOP_URL, STEPS } from '../../shared/data';
 
 // Hero FAQ preview: two ChatGPT + two general/Claude questions so the hub
 // page covers both product lines before linking to the full FAQ page.
@@ -79,7 +79,9 @@ export default function HomePage() {
           ))}
         </div>
 
-        {/* Primary CTA row */}
+        {/* Primary CTA row: two parallel conversion paths — add the WeChat
+            consultant, or place the order directly on the official mall
+            (safe, refundable, no WeChat required). */}
         <div className="flex flex-col items-center justify-center gap-4 sm:flex-row">
           <button
             type="button"
@@ -91,13 +93,25 @@ export default function HomePage() {
             <span className="rounded-md bg-black/20 px-2 py-0.5 font-mono text-xs opacity-90">几分钟到账 →</span>
           </button>
 
+          {/* Direct purchase: skips the WeChat step entirely */}
           <a
-            href="#products"
-            className="w-full rounded-2xl border border-hyper-lightBorder bg-hyper-lightCard/50 px-7 py-4 text-center text-sm font-bold shadow-sm backdrop-blur-md transition hover:border-hyper-orange hover:text-hyper-orange dark:border-hyper-darkBorder dark:bg-hyper-darkCard/50 sm:w-auto"
+            href={SHOP_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex w-full items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-hyper-orange to-hyper-amber px-8 py-4 text-base font-bold text-white shadow-glow-orange active:scale-95 sm:w-auto"
           >
-            选择产品线 ↓
+            <span>官方商城直接下单</span>
+            <span className="rounded-md bg-black/20 px-2 py-0.5 font-mono text-xs opacity-90">安全可退 →</span>
           </a>
         </div>
+
+        {/* Demoted to a text link so the two primary CTAs stay the focus */}
+        <a
+          href="#products"
+          className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-slate-400 transition hover:text-hyper-orange dark:text-slate-500"
+        >
+          或先浏览产品线与套餐 ↓
+        </a>
       </section>
 
       {/* ================= Product line entry cards ================= */}
@@ -170,7 +184,70 @@ export default function HomePage() {
               <span className="transition group-hover:translate-x-1">→</span>
             </span>
           </a>
+
+          {/* Entry: Codex / ChatGPT install & usage tutorial — spans the full
+              grid width below the two product cards; funnels cold traffic to
+              the recharge flow after they read the setup steps. */}
+          <a
+            href="/codex-guide"
+            className="group relative flex flex-col gap-5 overflow-hidden rounded-3xl border border-hyper-lightBorder bg-gradient-to-r from-hyper-orange/10 via-transparent to-hyper-violet/10 p-8 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-hyper-orange md:col-span-2 sm:flex-row sm:items-center sm:justify-between dark:border-hyper-darkBorder"
+          >
+            <div>
+              <div className="mb-2 flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-widest text-hyper-orange">
+                <span className="h-2 w-2 animate-pulse rounded-full bg-hyper-orange" />
+                GUIDE · 教程
+              </div>
+              <h3 className="mb-1 text-xl font-black tracking-tight transition group-hover:text-hyper-orange">
+                Codex / ChatGPT 安装使用教程：注册 · 安装 · 官方开通
+              </h3>
+              <p className="text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+                从注册账号、安装桌面端到官方开通套餐，3 步跑通全流程；附费用一览、使用技巧与常见报错排查。
+              </p>
+            </div>
+            <span className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-xl border border-hyper-orange/40 bg-hyper-orange/10 px-5 py-3 text-sm font-bold text-hyper-orange sm:self-center">
+              查看安装教程 <span className="transition group-hover:translate-x-1">→</span>
+            </span>
+          </a>
         </div>
+      </section>
+
+      {/* ================= Official mall: direct purchase ================= */}
+      {/* Second conversion path for visitors who would rather buy on their own
+          than scan the WeChat QR. Copy leads with the trust trio: official
+          goods guarantee, refund support and secure payment. */}
+      <section className="mx-auto max-w-5xl px-6 pb-2">
+        <a
+          href={SHOP_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="group relative flex flex-col gap-6 overflow-hidden rounded-3xl border border-hyper-orange/40 bg-gradient-to-r from-hyper-orange/10 via-transparent to-hyper-amber/10 p-8 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-hyper-orange sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div>
+            <div className="mb-2 flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-widest text-hyper-orange">
+              <span className="h-2 w-2 animate-pulse rounded-full bg-hyper-orange" />
+              OFFICIAL MALL · 官方商城
+            </div>
+            <h3 className="mb-1 text-xl font-black tracking-tight transition group-hover:text-hyper-orange">
+              {SHOP_NAME}：不想加微信，直接下单
+            </h3>
+            <p className="text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+              官方正品保障，支持申请退款，支付宝 / 微信支付安全结算，下单后按订单交付。
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {['官方正品保障', '支持申请退款', '安全支付', '无需加微信'].map((tag) => (
+                <span
+                  key={tag}
+                  className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-bold text-emerald-600 dark:text-emerald-400"
+                >
+                  {tag}
+                </span>
+              ))}
+            </div>
+          </div>
+          <span className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-xl border border-hyper-orange/40 bg-hyper-orange/10 px-5 py-3 text-sm font-bold text-hyper-orange transition group-hover:bg-hyper-orange/20 sm:self-center">
+            进入商城下单 <span className="transition group-hover:translate-x-1">→</span>
+          </span>
+        </a>
       </section>
 
       {/* ================= Free tool: Claude IP risk check ================= */}

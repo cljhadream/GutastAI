@@ -6,6 +6,7 @@ import {
   COMPARE_SAFE,
   POSTER_SRC,
   PROMISES,
+  SHOP_URL,
   VIDEO_SRC,
   VTT_SRC,
   WALKTHROUGH_STEPS,
@@ -411,15 +412,29 @@ export default function ChatgptPlusPage() {
           <p className="mb-6 text-sm text-slate-500 dark:text-slate-400">
             添加企微技术顾问，通常 3 分钟极速开通，全程无需提供账号密码。
           </p>
-          <button
-            type="button"
-            onClick={() => openModal('ChatGPT Plus 快速办理')}
-            className="xa-btn-ignite-wechat inline-flex items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-wechat to-wechat-dark px-8 py-4 text-base font-bold text-white shadow-glow-wechat active:scale-95"
-          >
-            <WechatIcon className="h-6 w-6" />
-            <span>扫码添加企业微信办理</span>
-            <span className="rounded-md bg-black/20 px-2 py-0.5 font-mono text-xs opacity-90">顾问秒回 →</span>
-          </button>
+          {/* Two parallel paths: consult the WeChat consultant, or buy directly
+              on the official mall (safe, refundable, no WeChat required). */}
+          <div className="flex flex-col items-center justify-center gap-4 sm:flex-row">
+            <button
+              type="button"
+              onClick={() => openModal('ChatGPT Plus 快速办理')}
+              className="xa-btn-ignite-wechat inline-flex items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-wechat to-wechat-dark px-8 py-4 text-base font-bold text-white shadow-glow-wechat active:scale-95"
+            >
+              <WechatIcon className="h-6 w-6" />
+              <span>扫码添加企业微信办理</span>
+              <span className="rounded-md bg-black/20 px-2 py-0.5 font-mono text-xs opacity-90">顾问秒回 →</span>
+            </button>
+
+            <a
+              href={SHOP_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-3 rounded-2xl border border-hyper-orange/50 bg-hyper-orange/10 px-8 py-4 text-base font-bold text-hyper-orange transition hover:bg-hyper-orange/20 active:scale-95"
+            >
+              <span>官方商城直接下单</span>
+              <span className="rounded-md bg-hyper-orange/15 px-2 py-0.5 font-mono text-xs">安全可退 →</span>
+            </a>
+          </div>
         </div>
       </section>
     </AppShell>

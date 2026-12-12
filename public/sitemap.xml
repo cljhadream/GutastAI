@@ -181,6 +181,14 @@
     <loc>https://www.gutast.com/codex-reset</loc>
     <lastmod>2026-12-03</lastmod>
   </url>
+  <!-- Landing page: created 2026-12-12 (Codex / ChatGPT install & usage
+       tutorial: intro, fee overview, 3-step flow, register / download /
+       official activation steps, usage tips and notes; funnels the paid
+       step to the Gutast ChatGPT Plus / Codex recharge flow). -->
+  <url>
+    <loc>https://www.gutast.com/codex-guide</loc>
+    <lastmod>2026-12-12</lastmod>
+  </url>
   <!-- Blog article: created 2026-12-06 (announces the /codex-reset tracker
        page: what a reset is, the today-status banner, the latest-reset
        detail, stats + 12-month activity calendar and the announcement list;

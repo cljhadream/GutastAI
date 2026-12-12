@@ -4,6 +4,7 @@ import {
   CLAUDE_PLANS,
   ORG_GUIDE_SRC,
   ORG_ID_STEPS,
+  SHOP_URL,
   faqForPage,
 } from '../../shared/data';
 
@@ -386,15 +387,29 @@ export default function ClaudeCodePage() {
           <p className="mb-6 text-sm text-slate-500 dark:text-slate-400">
             添加企微顾问，选档付款后全程代办，通常几分钟开通；已有会员可补差价升级。
           </p>
-          <button
-            type="button"
-            onClick={() => openModal('Claude 会员代充')}
-            className="xa-btn-ignite-wechat inline-flex items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-wechat to-wechat-dark px-8 py-4 text-base font-bold text-white shadow-glow-wechat active:scale-95"
-          >
-            <WechatIcon className="h-6 w-6" />
-            <span>扫码添加企业微信办理</span>
-            <span className="rounded-md bg-black/20 px-2 py-0.5 font-mono text-xs opacity-90">顾问秒回 →</span>
-          </button>
+          {/* Two parallel paths: consult the WeChat consultant, or buy directly
+              on the official mall (safe, refundable, no WeChat required). */}
+          <div className="flex flex-col items-center justify-center gap-4 sm:flex-row">
+            <button
+              type="button"
+              onClick={() => openModal('Claude 会员代充')}
+              className="xa-btn-ignite-wechat inline-flex items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-wechat to-wechat-dark px-8 py-4 text-base font-bold text-white shadow-glow-wechat active:scale-95"
+            >
+              <WechatIcon className="h-6 w-6" />
+              <span>扫码添加企业微信办理</span>
+              <span className="rounded-md bg-black/20 px-2 py-0.5 font-mono text-xs opacity-90">顾问秒回 →</span>
+            </button>
+
+            <a
+              href={SHOP_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-3 rounded-2xl border border-hyper-indigo/50 bg-hyper-indigo/10 px-8 py-4 text-base font-bold text-hyper-indigo transition hover:bg-hyper-indigo/20 active:scale-95 dark:text-indigo-400"
+            >
+              <span>官方商城直接下单</span>
+              <span className="rounded-md bg-hyper-indigo/15 px-2 py-0.5 font-mono text-xs">安全可退 →</span>
+            </a>
+          </div>
         </div>
       </section>
     </AppShell>

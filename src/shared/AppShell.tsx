@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useId, useState, type ReactNode } from 'react';
-import { QR_SRC } from './data';
+import { QR_SRC, SHOP_NAME, SHOP_URL } from './data';
 
 /**
  * Shared page chrome for every landing page: theme switching, sticky header,
@@ -18,7 +18,8 @@ export type PageId =
   | 'claude-code'
   | 'faq'
   | 'claude-ip'
-  | 'codex-reset';
+  | 'codex-reset'
+  | 'codex-guide';
 
 // Scoped styles: particle grid, flowing gradient text, ignite pulse, modal
 // entrance. All keyframes are prefixed with `xa-` to avoid collisions with
@@ -95,9 +96,13 @@ const NAV_LINKS: { href: string; label: string; pulse?: boolean; primary?: boole
   // Newest offering: the Codex reset tracker. Promoted to the desktop header
   // and kept last so the freshest page is reachable from every page.
   { href: '/codex-reset', label: 'Codex 重置追踪', primary: true },
-  // Official shop on a third-party marketplace: opens in a new tab so the
-  // visitor keeps this site as their fallback entry point.
-  { href: 'https://www.16688.com.cn/shop/GUTAST', label: '在线商城', primary: true, external: true },
+  // Long-form install/usage tutorial that funnels to the recharge flow; kept
+  // non-primary so the desktop header (already 5 primary links) stays one row.
+  { href: '/codex-guide', label: 'Codex 安装教程' },
+  // Official direct-purchase mall on a third-party marketplace: opens in a new
+  // tab so the visitor keeps this site as their fallback entry point. Named to
+  // convey safety, reliability and refundability (see data.ts).
+  { href: SHOP_URL, label: SHOP_NAME, primary: true, external: true },
 ];
 
 // Footer directories: product links and legal pages keep their full keyword
@@ -109,6 +114,7 @@ const FOOTER_PRODUCT_LINKS = [
   { href: '/chatgpt-plus', label: 'ChatGPT Plus 充值' },
   { href: '/claude-code', label: 'Claude 会员代充' },
   { href: '/claude-ip', label: 'Claude IP 检测' },
+  { href: '/codex-guide', label: 'Codex 安装使用教程' },
   { href: '/codex-reset', label: 'Codex 重置追踪' },
   { href: '/faq', label: '常见问题' },
 ];
@@ -159,6 +165,7 @@ const GUIDE_GROUPS: { title: string; links: { href: string; label: string }[] }[
     // so it gets a dedicated group instead of sitting under a Claude heading.
     title: 'Codex 与 ChatGPT',
     links: [
+      { href: '/codex-guide', label: 'Codex 安装使用教程' },
       { href: '/blog/codex-reset-tracker-guide', label: 'Codex 重置追踪上线' },
       { href: '/chatgpt-plus#pricing-section', label: 'Codex 订阅套餐' },
     ],

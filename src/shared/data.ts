@@ -18,6 +18,12 @@ export const POSTER_SRC = '/UI/video-poster.webp';
 export const VTT_SRC = '/recharge-guide.vtt';
 // WeChat QR code shown in the contact modal.
 export const QR_SRC = '/UI/wechat-qr-code.webp?v=3';
+// Official marketplace (direct-purchase channel): an alternative to the WeChat
+// QR contact flow for visitors who prefer to place the order themselves.
+// Backed by official-goods guarantee and refund support, so the naming and
+// copy emphasize safety, reliability and refundability.
+export const SHOP_NAME = '安心直购 · 官方商城';
+export const SHOP_URL = 'https://www.16688.com.cn/shop/GUTAST';
 
 export interface Plan {
   label: string;      // Eyebrow tag above the plan name

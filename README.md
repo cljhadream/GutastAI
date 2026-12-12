@@ -71,6 +71,7 @@ Gutast AI 的官方网站与内容矩阵，面向重度 AI Coding 使用者，�
 - **首页**：[gutast.com](https://www.gutast.com)
 - **Claude IP 风控检测**：[gutast.com/claude-ip](https://www.gutast.com/claude-ip)
 - **Codex 重置追踪**：[gutast.com/codex-reset](https://www.gutast.com/codex-reset)
+- **Codex / ChatGPT 安装使用教程**：[gutast.com/codex-guide](https://www.gutast.com/codex-guide)
 - **ChatGPT Plus / Codex 充值**：[gutast.com/chatgpt-plus](https://www.gutast.com/chatgpt-plus)
 - **Claude Code 充值**：[gutast.com/claude-code](https://www.gutast.com/claude-code)
 - **FAQ**：[gutast.com/faq](https://www.gutast.com/faq)
