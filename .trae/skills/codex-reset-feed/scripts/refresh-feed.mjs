@@ -183,6 +183,9 @@ function mapScheduled(scheduled) {
   if (!rawId) return null;
 
   const textEn = typeof scheduled.text === 'string' ? scheduled.text : '';
+  // Same translation rule as mapEvent: prefer the API's Chinese rendering and
+  // flag it as machine-translated only when it actually differs from the English.
+  const textZh = nonEmptyString(scheduled.display_text) ? scheduled.display_text : textEn;
   const tweetUrl = nonEmptyString(scheduled.tweet_url)
     ? scheduled.tweet_url
     : /^\d+$/.test(rawId)
@@ -197,8 +200,8 @@ function mapScheduled(scheduled) {
     effectiveAt: isUtcIso(scheduled.scheduled_for) ? scheduled.scheduled_for : null,
     tweetUrl,
     textEn,
-    textZh: textEn,
-    machineTranslated: false,
+    textZh,
+    machineTranslated: textZh !== textEn,
     source: SOURCE_MAP[scheduled.source] ?? 'auto',
   };
 }

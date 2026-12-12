@@ -29,6 +29,35 @@ after the UTC day rolls over without a reload.
 - **WHEN** the UTC date changes while the page stays open without a reload
 - **THEN** the banner text updates to the new day's status within 60 seconds
 
+#### Scenario: A pending reset is announced
+
+- **WHEN** the feed contains an announced-but-pending `scheduled` reset
+- **THEN** the banner still reflects the newest completed reset and does not report the pending reset as a reset that happened today
+
+### Requirement: Upcoming (announced) reset banner
+
+The page MUST show, separately from the completed history, the announced-but-
+pending reset from the feed: a live countdown to its `effectiveAt` deadline, that
+deadline rendered in the selected time zone, its Chinese translation, and a link
+to the original announcement. The countdown MUST re-evaluate against the
+visitor's clock. When the translation is machine-generated the page MUST label
+it as machine-translated.
+
+#### Scenario: A pending reset exists
+
+- **WHEN** the feed contains a `scheduled` record with an `effectiveAt` deadline
+- **THEN** the page shows the banner with a relative countdown ("about N hours"), the deadline labeled as the latest landing time, the translation, and a source link
+
+#### Scenario: No pending reset
+
+- **WHEN** the feed contains no `scheduled` record
+- **THEN** the page renders no upcoming-reset banner and shows only the completed-reset content
+
+#### Scenario: Deadline has passed
+
+- **WHEN** the current time is at or after the pending reset's `effectiveAt`
+- **THEN** the banner shows a fallback "landing shortly" text instead of a negative countdown
+
 ### Requirement: Latest-reset detail
 
 The page MUST show the latest confirmed reset's type, its announcement time with

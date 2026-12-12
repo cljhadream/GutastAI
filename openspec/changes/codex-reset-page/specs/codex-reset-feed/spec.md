@@ -37,7 +37,7 @@ Each reset record MUST carry: `id`, `type`, `confirmed`, `announcedAt`,
 #### Scenario: Effective time present for a scheduled reset
 
 - **WHEN** a `scheduled` record includes an `effectiveAt` timestamp
-- **THEN** the page can show when the reset took effect
+- **THEN** `effectiveAt` is the deadline by which the announced reset lands ("reset lands by …"), not a moment the reset already took effect
 
 ### Requirement: Type vocabulary
 
@@ -47,6 +47,23 @@ A record's `type` MUST be one of `regular`, `banked`, or `scheduled`.
 
 - **WHEN** a record's `type` is outside the allowed vocabulary
 - **THEN** the page ignores that record
+
+### Requirement: Pending resets are not completed resets
+
+A `scheduled` record MUST represent an announced-but-pending reset: the source
+publishes it before the reset lands, with `effectiveAt` set to the deadline. The
+page MUST surface it as an upcoming reset only and MUST NOT count it as a
+completed reset in the history, statistics or latest-reset detail.
+
+#### Scenario: Feed carries a pending reset alongside completed resets
+
+- **WHEN** the feed contains a `scheduled` record and one or more completed records
+- **THEN** the page shows the `scheduled` record as an upcoming reset and derives the history, statistics and latest reset from the completed records only
+
+#### Scenario: Pending reset is the newest record
+
+- **WHEN** the `scheduled` record has the latest `announcedAt` in the feed
+- **THEN** the page still reports the newest completed record as the latest reset
 
 ### Requirement: Time representation
 

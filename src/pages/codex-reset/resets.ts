@@ -228,3 +228,22 @@ export function todayStatus(
     latest,
   };
 }
+
+/**
+ * A `scheduled` record is an announced-but-pending reset: the source publishes
+ * it under `scheduled` with `effectiveAt` set to the announcement's deadline
+ * ("reset lands by …"). It is therefore NOT a completed reset and must stay out
+ * of the history, statistics and activity calendar (see specs: pending resets).
+ */
+export const isPendingReset = (record: ResetRecord): boolean => record.type === 'scheduled';
+
+/** Completed resets only — drops announced-but-pending `scheduled` records. */
+export const completedResets = (resets: ResetRecord[]): ResetRecord[] =>
+  resets.filter((record) => !isPendingReset(record));
+
+/**
+ * The announced upcoming reset, or null when none is pending. Its
+ * `effectiveAt` is the latest time it lands ("最晚"), not a past event.
+ */
+export const upcomingReset = (resets: ResetRecord[]): ResetRecord | null =>
+  resets.find(isPendingReset) ?? null;

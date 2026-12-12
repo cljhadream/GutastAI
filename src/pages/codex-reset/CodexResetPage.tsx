@@ -3,11 +3,13 @@ import AppShell, { WechatIcon } from '../../shared/AppShell';
 import {
   SNAPSHOT_ELEMENT_ID,
   averageIntervalMs,
+  completedResets,
   fetchFeed,
   longestWaitMs,
   readPrerenderedSnapshot,
   todayStatus,
   totalResets,
+  upcomingReset,
   type ResetRecord,
   type ResetType,
 } from './resets';
@@ -97,6 +99,20 @@ function formatDuration(ms: number): string {
   if (days > 0) return hours > 0 ? `${days} 天 ${hours} 小时` : `${days} 天`;
   if (hours > 0) return `${hours} 小时`;
   return `${Math.max(1, Math.round(ms / 60_000))} 分钟`;
+}
+
+/**
+ * Countdown to a pending reset's deadline ("reset lands by …"), mirroring the
+ * source's "约 X 小时内". Once the deadline has passed the completion event has
+ * not been published yet, so the reset is simply imminent.
+ */
+function formatCountdown(effectiveAt: string | null, now: number): string {
+  if (!effectiveAt) return '即将落地';
+  const diff = Date.parse(effectiveAt) - now;
+  if (diff <= 0) return '即将落地';
+  const hours = diff / 3_600_000;
+  if (hours >= 1) return `约 ${Math.max(1, Math.round(hours))} 小时内`;
+  return `约 ${Math.max(1, Math.round(diff / 60_000))} 分钟内`;
 }
 
 interface CalendarDay {
@@ -254,11 +270,16 @@ export default function CodexResetPage() {
     return () => window.clearInterval(id);
   }, []);
 
-  const total = totalResets(resets);
-  const avgInterval = averageIntervalMs(resets);
-  const longest = longestWaitMs(resets);
-  const status = todayStatus(resets, now);
-  const calendarWeeks = buildResetCalendar(resets, now);
+  // A pending `scheduled` reset is announced but not landed yet, so it drives
+  // the "已安排重置" banner only; every statistic, the latest-reset card and the
+  // history/calendar are derived from completed resets, matching the source.
+  const upcoming = upcomingReset(resets);
+  const completed = completedResets(resets);
+  const total = totalResets(completed);
+  const avgInterval = averageIntervalMs(completed);
+  const longest = longestWaitMs(completed);
+  const status = todayStatus(completed, now);
+  const calendarWeeks = buildResetCalendar(completed, now);
   const calendarScroller = useRef<HTMLDivElement>(null);
   const calendarTotal = calendarWeeks.reduce(
     (sum, week) => sum + week.days.reduce((weekSum, day) => weekSum + day.records.length, 0),
@@ -304,14 +325,14 @@ export default function CodexResetPage() {
         <section
           aria-live="polite"
           className={`mt-10 rounded-3xl border p-6 text-center sm:p-8 ${
-            resets.length === 0
+            completed.length === 0
               ? 'border-hyper-lightBorder bg-hyper-lightCard dark:border-hyper-darkBorder dark:bg-hyper-darkCard'
               : status.hasResetToday
                 ? 'border-emerald-400/40 bg-emerald-400/10'
                 : 'border-hyper-amber/40 bg-hyper-amber/10'
           }`}
         >
-          {resets.length === 0 ? (
+          {completed.length === 0 ? (
             <>
               <div className="text-2xl font-black text-slate-700 dark:text-slate-200">
                 暂无重置记录
@@ -344,6 +365,65 @@ export default function CodexResetPage() {
             </>
           ) : null}
         </section>
+
+        {/* ================= Upcoming (announced) reset ================= */}
+        {/* Mirrors the source's "已安排重置" card: the reset is announced but has
+            not landed yet, so it is shown here with a live countdown to its
+            deadline instead of being counted as a completed reset. */}
+        {upcoming && (
+          <section
+            aria-label="已安排重置"
+            className="mt-6 rounded-3xl border border-hyper-amber/40 bg-hyper-amber/10 p-6 text-left sm:p-7"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className="inline-flex items-center gap-2 text-sm font-bold text-hyper-amber">
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="h-4 w-4"
+                >
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7v5l3 2" />
+                </svg>
+                已安排重置
+              </span>
+              <a
+                href={upcoming.tweetUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-hyper-amber transition hover:text-hyper-orangeGlow"
+              >
+                查看公告
+                <span aria-hidden="true">↗</span>
+              </a>
+            </div>
+
+            <div className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1.5">
+              <span className="text-3xl font-black tracking-tight text-hyper-amber sm:text-4xl">
+                {formatCountdown(upcoming.effectiveAt, now)}
+              </span>
+              {upcoming.effectiveAt && (
+                <span className="font-mono text-xs text-slate-600 sm:text-sm dark:text-slate-300">
+                  最晚 {formatTime(upcoming.effectiveAt, tz)}
+                </span>
+              )}
+            </div>
+
+            <p className="mt-4 leading-relaxed text-slate-700 dark:text-slate-200">
+              {upcoming.textZh}
+            </p>
+            {upcoming.machineTranslated && (
+              <p className="mt-2 font-mono text-[11px] text-slate-400">
+                以上中文为机器翻译，仅供参考
+              </p>
+            )}
+          </section>
+        )}
 
         {/* ================= Latest-reset detail ================= */}
         {status.latest && (
@@ -479,10 +559,6 @@ export default function CodexResetPage() {
                   <span className="h-2.5 w-2.5 rounded-[3px] bg-[#f2a078]" />
                   备用
                 </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-[3px] border border-hyper-amber" />
-                  定时
-                </span>
               </div>
             </div>
 
@@ -523,14 +599,11 @@ export default function CodexResetPage() {
                       week.days.map((day) => {
                         const hasRegular = day.records.some((record) => record.type === 'regular');
                         const hasBanked = day.records.some((record) => record.type === 'banked');
-                        const hasScheduled = day.records.some((record) => record.type === 'scheduled');
                         const color = hasRegular
                           ? 'bg-hyper-orange'
                           : hasBanked
                             ? 'bg-[#f2a078]'
-                            : hasScheduled
-                              ? 'border border-hyper-amber'
-                              : 'bg-slate-200 dark:bg-white/10';
+                            : 'bg-slate-200 dark:bg-white/10';
                         const types = [...new Set(day.records.map((record) => TYPE_LABEL[record.type]))];
                         return (
                           <span
@@ -578,7 +651,7 @@ export default function CodexResetPage() {
                   Codex 重置公告
                 </span>
                 <span className="font-mono text-[11px] font-normal text-slate-500 dark:text-slate-400">
-                  共 {resets.length} 次
+                  共 {completed.length} 次
                 </span>
               </span>
               <span className="flex shrink-0 items-center gap-1.5 text-xs text-slate-500 transition group-hover:text-hyper-orange dark:text-slate-400">
@@ -597,14 +670,14 @@ export default function CodexResetPage() {
 
           {announcementsOpen && (
             <div id="codex-reset-announcements">
-              {resets.length === 0 ? (
+              {completed.length === 0 ? (
                 <p className="mt-5 rounded-2xl border border-dashed border-hyper-lightBorder p-6 text-center text-sm text-slate-400 dark:border-hyper-darkBorder">
                   暂无已确认的重置记录。
                 </p>
               ) : (
                 <>
                   <ol className="relative mt-5 space-y-4 before:absolute before:bottom-4 before:left-[5px] before:top-3 before:w-px before:bg-hyper-lightBorder dark:before:bg-hyper-darkBorder">
-                    {resets.slice(0, visibleAnnouncements).map((record) => (
+                    {completed.slice(0, visibleAnnouncements).map((record) => (
                       <li key={record.id} className="relative pl-6">
                         <span
                           aria-hidden="true"
@@ -638,14 +711,14 @@ export default function CodexResetPage() {
                       </li>
                     ))}
                   </ol>
-                  {visibleAnnouncements < resets.length && (
+                  {visibleAnnouncements < completed.length && (
                     <div className="mt-5 text-center">
                       <button
                         type="button"
                         onClick={() => setVisibleAnnouncements((count) => count + ANNOUNCEMENTS_PAGE)}
                         className="inline-flex items-center gap-1.5 rounded-xl border border-hyper-lightBorder px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-hyper-orange/40 hover:text-hyper-orange dark:border-hyper-darkBorder dark:text-slate-200"
                       >
-                        查看更多（还有 {resets.length - visibleAnnouncements} 条）
+                        查看更多（还有 {completed.length - visibleAnnouncements} 条）
                       </button>
                     </div>
                   )}
