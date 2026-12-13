@@ -1,0 +1,19 @@
+proxies:
+  - { name: 原有线路, type: http, server: 127.0.0.1, port: 7897 }
+  - name: 美国家宽
+    type: http
+    server: 192.0.2.1
+    port: 8080
+    username: YOUR_USERNAME
+    password: YOUR_PASSWORD
+    dialer-proxy: dialer
+proxy-groups:
+  - { name: dialer, type: select, proxies: [原有线路, DIRECT] }
+  - { name: Claude 专属, type: select, proxies: [美国家宽] }
+rules:
+  - DOMAIN-SUFFIX,claude.ai,Claude 专属
+  - DOMAIN-SUFFIX,anthropic.com,Claude 专属
+  - DOMAIN-SUFFIX,claude.com,Claude 专属
+  - DOMAIN-SUFFIX,claudeusercontent.com,Claude 专属
+  - DOMAIN-SUFFIX,claudeassets.com,Claude 专属
+  - MATCH,原有线路
