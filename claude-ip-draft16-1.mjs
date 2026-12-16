@@ -1,0 +1,1 @@
+const t=await taskSpace('Claude IP检查回答准备'),p=t.page('p1');console.log(t.spaceId);await p.goto('https://www.zhihu.com/question/2102000391139353039');await p.waitForSelector('h1');console.log(await p.evaluate(()=>document.body.innerText.slice(55,650)));await p.goto('https://www.gutast.com/claude-ip');console.log(await p.evaluate(()=>document.body.innerText.slice(0,730)))

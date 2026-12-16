@@ -1,0 +1,18 @@
+const t=await taskSpace('发布星环实测内容'),p=t.page('p1');
+console.log(t.spaceId);
+await p.goto('https://zhuanlan.zhihu.com/p/2115749717363667731/edit');
+await p.waitForSelector('.public-DraftEditor-content');
+await p.click('.public-DraftEditor-content [data-block] >> nth=2');
+await p.keyboard.press('End');
+await p.click('button[aria-label="视频"]');
+console.log((await p.snapshot()).slice(-900));
+console.log(await p.evaluate(()=>[...document.querySelectorAll('input[type=file]')].map(x=>x.accept)));
+await p.setInputFiles('input[type=file][accept*=".mp4"]',['C:/Documents/Myproject/GutastAI/Orbit-14.mp4']);
+await p.waitForFunction(()=>document.body.innerText.includes('上传成功')||document.body.innerText.includes('处理中'),undefined,{timeout:30000}).catch(()=>{});
+console.log((await p.snapshot()).slice(-950));
+const chooserPromise=p.waitForFileChooser({timeout:10000});
+await p.click('loc=role:button[name="导入视频"]');
+const chooser=await chooserPromise;
+console.log(await chooser.setFiles('C:/Documents/Myproject/GutastAI/Orbit-14.mp4'));
+await p.waitForTimeout(12000);
+console.log((await p.snapshot()).slice(-1150));
