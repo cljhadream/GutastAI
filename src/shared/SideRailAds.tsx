@@ -1,11 +1,13 @@
-// Floating side-rail ad cards for the /claude-ip tool page.
+// Floating side-rail ad cards shared by the Gutast tool pages
+// (/claude-ip, /codex-reset).
 //
-// Cross-sells the Kiword product family to this page's audience (visitors who
-// are cleaning up their Claude network environment). Rendered as a fixed
-// overlay so the two cards follow the scroll, pinned to the left and right
-// gutters of the content column. Kept out of <main> flow so it never affects
-// the tool's layout, and hidden below 1280px where the gutters are too narrow
-// (1280px is reachable by common laptops once OS display scaling is applied).
+// Cross-sells the Kiword product family to the tool pages' audience (visitors
+// who are troubleshooting their Claude / Codex account environment). Rendered
+// as a fixed overlay so the two cards follow the scroll, pinned to the left and
+// right gutters of the content column. Kept out of <main> flow so it never
+// affects the tool's layout, and hidden below 1280px where the gutters are too
+// narrow (1280px is reachable by common laptops once OS display scaling is
+// applied).
 //
 // Copy / assets / links come from the marketing brief:
 // Kiword-web/doc/marketing/side-rail-ads-content-brief.md

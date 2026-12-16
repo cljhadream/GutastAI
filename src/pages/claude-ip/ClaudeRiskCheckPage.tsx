@@ -1,5 +1,5 @@
 ﻿import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import SideRailAds from './SideRailAds';
+import SideRailAds from '../../shared/SideRailAds';
 import { SUPPORTED_REGIONS } from './supportedRegions';
 import {
   API_HOST,

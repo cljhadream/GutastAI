@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import AppShell, { WechatIcon } from '../../shared/AppShell';
+import SideRailAds from '../../shared/SideRailAds';
 import {
   SNAPSHOT_ELEMENT_ID,
   averageIntervalMs,
@@ -299,6 +300,9 @@ export default function CodexResetPage() {
       hideNavLinks
       prerenderReady={loaded}
     >
+      {/* Floating cross-sell rails in the desktop side gutters */}
+      <SideRailAds />
+
       {/* Build-time snapshot: the client reads this back as its initial state. */}
       <script
         type="application/json"
