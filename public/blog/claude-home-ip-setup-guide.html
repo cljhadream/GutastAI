@@ -55,7 +55,7 @@
         "@type": "BreadcrumbList",
         "itemListElement": [
           { "@type": "ListItem", "position": 1, "name": "首页", "item": "https://www.gutast.com/" },
-          { "@type": "ListItem", "position": 2, "name": "开发者指南", "item": "https://www.gutast.com/#faq-section" },
+          { "@type": "ListItem", "position": 2, "name": "博客", "item": "https://www.gutast.com/blog" },
           { "@type": "ListItem", "position": 3, "name": "Claude 怎么拿到美国住宅 IP" }
         ]
       },
@@ -154,7 +154,7 @@
   </header>
 
   <main class="wrap">
-    <nav class="crumbs" aria-label="面包屑导航"><a href="/">首页</a> › 开发者指南 › Claude 怎么拿到美国住宅 IP</nav>
+    <nav class="crumbs" aria-label="面包屑导航"><a href="/">首页</a> › <a href="/blog">博客</a> › Claude 怎么拿到美国住宅 IP</nav>
     <article>
       <h1>Claude 怎么拿到美国住宅 IP：Webshare 静态住宅 + Clash Verge 全流程配置（2026 版）</h1>
       <p class="meta">发布于 2026 年 10 月 30 日 · 更新于 2026 年 12 月 13 日 · 阅读约 15 分钟 · 作者：Gutast AI 内容团队</p>
@@ -254,7 +254,7 @@
       <h2 id="clash-profile"><span class="stepnum">第 5 步</span>在 Clash Verge Rev 里添加住宅节点</h2>
       <p>打开左侧「订阅」。如果页面上只有「全局扩展覆写配置」和「全局扩展脚本」，按<a href="#local-profile">方法 A</a>新建本地配置。已有能用的订阅卡片，直接看<a href="#existing-profile">方法 B</a>。两种方法选一种。</p>
       <figure>
-        <img src="/blog/img/claude-home-ip-setup/09-empty.jpg" width="942" height="730" alt="Clash Verge Rev 空白订阅页，右上角有新建按钮" loading="lazy" decoding="async" />
+        <img src="/blog/img/claude-home-ip-setup/09-empty.webp" width="942" height="730" alt="Clash Verge Rev 空白订阅页，右上角有新建按钮" loading="lazy" decoding="async" />
         <figcaption>首次安装时没有可右键的订阅卡片。点右上角「新建」。</figcaption>
       </figure>
       <h3 id="local-profile">方法 A · 订阅页为空，其他客户端已有可用线路</h3>
@@ -264,11 +264,11 @@
         <li>右键新出现的卡片，选<strong>「编辑文件」</strong>。只在新建的空白配置里替换全部内容，已有订阅请勿覆盖。</li>
       </ol>
       <figure>
-        <img src="/blog/img/claude-home-ip-setup/10-type.jpg" width="942" height="730" alt="新建配置的类型下拉框包含远程和本地" loading="lazy" decoding="async" />
+        <img src="/blog/img/claude-home-ip-setup/10-type.webp" width="942" height="730" alt="新建配置的类型下拉框包含远程和本地" loading="lazy" decoding="async" />
         <figcaption>选「本地」后，无需填写订阅链接。</figcaption>
       </figure>
       <figure>
-        <img src="/blog/img/claude-home-ip-setup/13-menu.jpg" width="942" height="730" alt="右键 Claude 住宅分流订阅卡片，菜单中显示编辑文件" loading="lazy" decoding="async" />
+        <img src="/blog/img/claude-home-ip-setup/13-menu.webp" width="942" height="730" alt="右键 Claude 住宅分流订阅卡片，菜单中显示编辑文件" loading="lazy" decoding="async" />
         <figcaption>选「编辑文件」可以一次填写节点、代理组和规则。「编辑信息」只修改卡片信息。</figcaption>
       </figure>
       <p>复制下面的模板。第一行节点里的 <code>7897</code> 对应原客户端。第二个节点里的 <code>192.0.2.1</code>、<code>8080</code>、<code>YOUR_USERNAME</code> 和 <code>YOUR_PASSWORD</code> 换成第 4 步的四项信息。</p>
@@ -293,7 +293,7 @@ rules:
   - MATCH,原有线路</code></pre>
       <p><strong>只有住宅代理时</strong>，如果本机能直接连接住宅代理，删除包含 <code>name: 原有线路</code> 的整行，把 <code>[原有线路, DIRECT]</code> 改成 <code>[DIRECT]</code>，最后一行改成 <code>- MATCH,DIRECT</code>。这样其他网站都走本机网络，平时无法直连的网站仍需另外配置可用线路。</p>
       <figure>
-        <img src="/blog/img/claude-home-ip-setup/14-example.jpg" width="942" height="730" alt="本地 YAML 示例中的住宅节点、dialer 入口组和 Claude 域名规则" loading="lazy" decoding="async" />
+        <img src="/blog/img/claude-home-ip-setup/14-example.webp" width="942" height="730" alt="本地 YAML 示例中的住宅节点、dialer 入口组和 Claude 域名规则" loading="lazy" decoding="async" />
         <figcaption>核对缩进。dialer-proxy 与 server 同级，MATCH 在所有域名规则之后。</figcaption>
       </figure>
       <p>保存后回到「订阅」，右键卡片选「使用」。如果原来装过自动添加住宅节点的全局扩展脚本，检查它有没有给这份配置重复添加代理。手写了 <code>dialer-proxy</code>，就不要再用「链式代理」面板叠加同一条链路。接着看<a href="#clash-mode">第 6 步</a>。</p>
@@ -302,31 +302,46 @@ rules:
       <ol>
         <li>右键当前订阅 →「编辑代理组」，新建 <code>select</code> 组，命名为 <code>dialer</code>，引入能正常访问网页的中转节点。点「添加前置代理组」后保存。组名要和节点里的引用完全一致。</li>
         <li>右键订阅 →「编辑节点」，添加 HTTP 节点「美国家宽」。如果界面支持链接导入，格式为 <code>http://用户名:密码@代理IP:端口#美国家宽</code>，用户名和密码中的特殊字符需做 URL 编码。点「添加前置代理节点」，在「高级」里按上图补上 <code>dialer-proxy: dialer</code> 并保存。</li>
-        <li>再建一个 <code>select</code> 组「Claude 专属」，只放「美国家宽」。右键订阅 →「编辑规则」，把模板中的五条 <code>DOMAIN-SUFFIX</code> 规则放到原规则前面。保留原订阅的其他规则和默认出口，不要复制模板的 <code>MATCH</code> 行。</li>
+        <li>再建一个 <code>select</code> 组「Claude 专属」，只放「美国家宽」。右键订阅 →「编辑规则」，把模板中的五条 <code>DOMAIN-SUFFIX</code> 规则放到原规则前面。保留原订阅的其他规则和原有兜底规则。</li>
       </ol>
+      <h3 id="non-cn-route">可选：让中国 IP 直连，其他流量走住宅线路</h3>
+      <p>在「编辑规则」里使用「添加后置规则」新增 <code>GEOIP,CN,DIRECT</code>，再新增一条最后匹配规则 <code>MATCH,Claude 专属</code>。已有的 Claude 域名规则保持在 GEOIP 规则前面，这样 Claude 域名依旧走住宅线路。</p>
+      <ol>
+        <li>添加 <code>GEOIP</code> 规则，内容填 <code>CN</code>，策略选「直接连接 (DIRECT)」，点「添加后置规则」。</li>
+        <li>添加兜底规则，类型选 <code>MATCH</code>，内容留空或按界面默认值，策略选「Claude 专属」，点「添加后置规则」。</li>
+        <li>确认新的 MATCH 已出现在列表最底部后，再删除旧的 <code>MATCH → 原有线路</code>。有些版本的规则卡片只有删除按钮，不能直接编辑策略。</li>
+      </ol>
+      <pre><code>DOMAIN-SUFFIX,claude.ai,Claude 专属
+DOMAIN-SUFFIX,anthropic.com,Claude 专属
+DOMAIN-SUFFIX,claude.com,Claude 专属
+DOMAIN-SUFFIX,claudeusercontent.com,Claude 专属
+DOMAIN-SUFFIX,claudeassets.com,Claude 专属
+GEOIP,CN,DIRECT
+MATCH,Claude 专属</code></pre>
+      <p>应用后先访问中国网站和海外网站，再在「连接」页查看实际命中的规则与代理组。GEOIP 按目标 IP 的国家归属判断，中国 IP 会直连；一些使用中国 CDN 的海外域名也可能直连。其他规则需保留在新的 MATCH 之前。</p>
 
       <h2 id="clash-mode"><span class="stepnum">第 6 步</span>打开系统代理，保持规则模式</h2>
       <p><strong>「系统代理」和「全局」是两个不同的开关。</strong>前者让遵循 Windows 代理设置的程序把请求交给 Clash，后者让 Clash 忽略分流规则，所有请求都用同一个出口。这里只需要打开系统代理。</p>
       <h3>先分开两个客户端的端口</h3>
       <p>进入「设置 → 端口设置」。这次 Vortex 占用了 <code>7897</code>，Clash 设置里也填了 <code>7897</code>，但实际运行在 <code>7900</code>。我们把 Clash 的混合代理端口固定为未占用的 <code>7901</code>。只用一个客户端且端口正常时，无需照搬这些数字。</p>
       <figure>
-        <img src="/blog/img/claude-home-ip-setup/17-port-conflict.jpg" width="942" height="730" alt="端口设置中混合代理端口为 7897，当前运行端口为 7900" loading="lazy" decoding="async" />
+        <img src="/blog/img/claude-home-ip-setup/17-port-conflict.webp" width="942" height="730" alt="端口设置中混合代理端口为 7897，当前运行端口为 7900" loading="lazy" decoding="async" />
         <figcaption>同时看输入框和下方的「当前运行端口」。模板里的「原有线路」不能指向 Clash 自己。</figcaption>
       </figure>
       <p>保留原客户端的本地代理服务，让一个客户端负责写入系统代理。进入 Clash「设置」，开启「系统代理」，先保持「虚拟网卡模式」关闭。再去 Windows「设置 → 网络和 Internet → 代理」核对实际地址。本例应为 <code>127.0.0.1:7901</code>。如果仍是 <code>7897</code>，浏览器可能绕过 Clash，先检查原客户端是否在自动接管系统代理。</p>
       <figure>
-        <img src="/blog/img/claude-home-ip-setup/21-system-proxy.jpg" width="942" height="730" alt="Clash 设置页的系统代理已开启，虚拟网卡关闭，端口为 7901" loading="lazy" decoding="async" />
+        <img src="/blog/img/claude-home-ip-setup/21-system-proxy.webp" width="942" height="730" alt="Clash 设置页的系统代理已开启，虚拟网卡关闭，端口为 7901" loading="lazy" decoding="async" />
         <figcaption>本次实测中，Clash 开关已亮，Windows 仍指向 7897。请以系统实际地址和「连接」记录为准。</figcaption>
       </figure>
       <h3>再选入口和出口</h3>
       <p>点「代理 → 规则」。在 <code>dialer</code> 里选「原有线路」或你订阅里的中转节点，在「Claude 专属」里选「美国家宽」。其他网站继续按原线路访问。</p>
       <figure>
-        <img src="/blog/img/claude-home-ip-setup/18-delay.jpg" width="942" height="730" alt="规则模式中 dialer 选原有线路，Claude 专属选美国家宽" loading="lazy" decoding="async" />
+        <img src="/blog/img/claude-home-ip-setup/18-delay.webp" width="942" height="730" alt="规则模式中 dialer 选原有线路，Claude 专属选美国家宽" loading="lazy" decoding="async" />
         <figcaption>延迟数字只能说明测速地址有响应。还要单独打开 Claude 做验证。</figcaption>
       </figure>
       <p>如果中转时 HTTPS 握手失败，而本机能直接连接住宅代理，可在方法 A 的 <code>dialer</code> 组里选 <code>DIRECT</code>。此时电脑直接连接住宅代理，Claude 仍从住宅代理出站。其他网站继续匹配 <code>MATCH,原有线路</code>。</p>
       <figure>
-        <img src="/blog/img/claude-home-ip-setup/19-direct.jpg" width="942" height="730" alt="规则模式下 dialer 选 DIRECT，Claude 专属仍选美国家宽" loading="lazy" decoding="async" />
+        <img src="/blog/img/claude-home-ip-setup/19-direct.webp" width="942" height="730" alt="规则模式下 dialer 选 DIRECT，Claude 专属仍选美国家宽" loading="lazy" decoding="async" />
         <figcaption>这里的 DIRECT 只决定如何连接住宅节点。页面右上角仍选「规则」。</figcaption>
       </figure>
 
@@ -337,13 +352,13 @@ rules:
         <li><strong>单独查出口。</strong>按模板，直接打开查 IP 网站会走原有线路。要测住宅出口，临时在规则顶部加一条 <code>DOMAIN,ipinfo.io,Claude 专属</code>，保存并应用后新开 <a href="https://ipinfo.io/ip" target="_blank" rel="noopener">ipinfo.io/ip</a>。对照服务商提供的出口地址，测完删除临时规则并重新应用。需要查看归属时，可把测得的 IP 输入 <a href="/claude-ip">Claude IP 风控检测</a>。</li>
       </ol>
       <figure>
-        <img src="/blog/img/claude-home-ip-setup/20-rules.jpg" width="942" height="730" alt="五条 Claude 域名规则在前，最后一条 Match 指向原有线路" loading="lazy" decoding="async" />
+        <img src="/blog/img/claude-home-ip-setup/20-rules.webp" width="942" height="730" alt="五条 Claude 域名规则在前，最后一条 Match 指向原有线路" loading="lazy" decoding="async" />
         <figcaption>这是移除临时检测规则后的状态。已有订阅的其他规则会继续保留。</figcaption>
       </figure>
       <h3>开了全局，Google 突然打不开怎么办？</h3>
       <p>看下图，右上角选了「全局」，全局出口又选了 <code>dialer</code>，而这个组当前指向 <code>DIRECT</code>。这样 Google 和 Claude 都会直连。<strong>点右上角「规则」</strong>，重新打开网页。如果仍打不开，单独测试原客户端的线路，并核对 Windows 代理端口。</p>
       <figure>
-        <img src="/blog/img/claude-home-ip-setup/22-global-direct.jpg" width="942" height="730" alt="错误示例，全局选中了 dialer，组内又选了 DIRECT" loading="lazy" decoding="async" />
+        <img src="/blog/img/claude-home-ip-setup/22-global-direct.webp" width="942" height="730" alt="错误示例，全局选中了 dialer，组内又选了 DIRECT" loading="lazy" decoding="async" />
         <figcaption>常见误选：全局出口指向 DIRECT 时，住宅节点即使有延迟数字也没有被使用。</figcaption>
       </figure>
       <h3>排错速查表</h3>
@@ -370,10 +385,16 @@ rules:
       </ol>
 
       <h2>常见问题（FAQ）</h2>
-      <h3>只买机场不做住宅 IP 行不行？</h3>
-      <p>能连上 Claude，但注册和风控环节机房 IP 被拦的概率高不少。可以这么理解：机场线路解决「能不能连上」，住宅 IP 解决「连上之后可不可信」，注册这件事两者都要。</p>
-      <h3>Private 和 Dedicated 怎么选？</h3>
-      <p>先试水选 Private（有限共享，成本最低）；确定要长期用 Claude，选 Dedicated 独享，IP 干净度更可控。价格以官网实时页面为准。</p>
+      <h3>注册 Claude 直接用机场节点不行吗，为什么一定要住宅 IP？</h3>
+      <p>机场节点大多是数据中心 IP（ASN 归属云厂商），Claude 在注册这类敏感环节对机房 IP 天然警惕，容易触发验证甚至封号。住宅 IP 出身是普通家庭宽带，可信度更高。可以这么理解：机场线路解决「能不能连上」，住宅 IP 解决「连上之后可不可信」，注册这件事两者都要。机场线路不是没用——它作为链式代理的入口，住宅 IP 接在它后面做出口，接入方式见<a href="#http-node">第 4 步</a>。</p>
+      <h3>Webshare 的 Private 和 Dedicated 两种静态住宅有什么区别？</h3>
+      <p>Private 是有限共享（原文示例约 $1.50/月/IP），成本低，适合先试水；Dedicated 是独享（原文示例约 $3.50/月/IP），这个 IP 只有你在用。打算长期把 Claude 当主力工具，建议上 Dedicated；只是先配置体验，Private 够用。价格以官网实时页面为准。</p>
+      <h3>遇到 429（client_connect_high_concurrency）怎么办？</h3>
+      <p>Webshare 返回 <code>client_connect_high_concurrency</code> 表示并发请求超过套餐并发上限，网页会间歇性打不开或连接中断。先减少同时发起的请求；仍复现就去 Webshare 的 Plans &amp; Pricing 编辑当前套餐加购 High Concurrency（付费加购项，不需要多买 IP）。这也是下单时就建议勾选 High Concurrency 的原因。</p>
+      <h3>Clash 提示循环依赖或代理链错误怎么处理？</h3>
+      <p>检查两点：<code>dialer</code> 代理组里不能选「美国家宽」节点本身，只能放中转入口；住宅节点里的 <code>dialer-proxy: 'dialer'</code> 必须指向 dialer 组且不能自引用。两处都改对，重启连接即可。</p>
+      <h3>换了 IP 之后需要重新配置吗？</h3>
+      <p>需要。回到 Proxy List 重抄新记录的 IP、端口、用户名、密码四件套（不要混用旧密码旧端口），在 Clash Verge Rev 里编辑现有的家宽节点更新这四项并保存，dialer 代理组和 <code>dialer-proxy</code> 绑定保持不动，然后用同一检测站重新测出口。</p>
       <h3>流量 250GB 真的够吗？</h3>
       <p>网页对话和 Claude Code 的文本流量很小，250GB 对个人学习绰绰有余；只有持续跑大流量任务才需要考虑 1000GB。</p>
       <h3>配置完要先测什么再注册？</h3>
