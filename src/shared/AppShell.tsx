@@ -16,6 +16,7 @@ export type PageId =
   | 'home'
   | 'chatgpt-plus'
   | 'claude-code'
+  | 'antigravity'
   | 'faq'
   | 'claude-ip'
   | 'codex-reset'
@@ -87,6 +88,10 @@ const SCOPED_CSS = `
 const NAV_LINKS: { href: string; label: string; pulse?: boolean; primary?: boolean; external?: boolean }[] = [
   { href: '/chatgpt-plus', label: 'ChatGPT Plus 充值', primary: true },
   { href: '/claude-code', label: 'Claude 会员代充', pulse: true, primary: true },
+  // Newest product line (Antigravity / Google AI Pro · Ultra recharge). Kept
+  // non-primary so the desktop header row stays one line; still reachable from
+  // the mobile hamburger panel, the footer directory and the homepage card.
+  { href: '/antigravity', label: '反重力代充' },
   // Label is product-scoped: the demo video records the ChatGPT flow only,
   // so visitors on the Claude page don't expect a Claude recording there.
   { href: '/chatgpt-plus#video-section', label: 'ChatGPT 充值实录' },
@@ -113,6 +118,7 @@ const FOOTER_PRODUCT_LINKS = [
   { href: '/claude-cleanup', label: 'Claude 封号清理工具' },
   { href: '/chatgpt-plus', label: 'ChatGPT Plus 充值' },
   { href: '/claude-code', label: 'Claude 会员代充' },
+  { href: '/antigravity', label: '反重力 Antigravity 代充' },
   { href: '/claude-ip', label: 'Claude IP 检测' },
   { href: '/codex-guide', label: 'Codex 安装使用教程' },
   { href: '/codex-reset', label: 'Codex 重置追踪' },

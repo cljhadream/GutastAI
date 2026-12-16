@@ -48,7 +48,7 @@ function landingPageIndexes(routes: string[]): Plugin {
 // or empty snapshot now FAILS the build instead of silently shipping
 // template shells to crawlers.
 const prerenderSnapshots = new Map<string, string>();
-const prerenderRoutes = ['/claude-cleanup', '/', '/chatgpt-plus', '/claude-code', '/faq', '/claude-ip', '/codex-reset', '/codex-guide'];
+const prerenderRoutes = ['/claude-cleanup', '/', '/chatgpt-plus', '/claude-code', '/antigravity', '/faq', '/claude-ip', '/codex-reset', '/codex-guide'];
 
 const routeToOutputPath = (route: string): string =>
   route === '/' ? 'index.html' : `${route.slice(1)}.html`;
@@ -135,6 +135,7 @@ export default defineConfig({
         claudeCleanup: rootPath('./claude-cleanup.html'),
         chatgptPlus: rootPath('./chatgpt-plus.html'),
         claudeCode: rootPath('./claude-code.html'),
+        antigravity: rootPath('./antigravity.html'),
         faq: rootPath('./faq.html'),
         claudeIp: rootPath('./claude-ip.html'),
         codexReset: rootPath('./codex-reset.html'),
@@ -144,7 +145,7 @@ export default defineConfig({
   },
   plugins: [
     react(),
-    landingPageIndexes(['claude-cleanup', 'chatgpt-plus', 'claude-code', 'faq', 'claude-ip', 'codex-reset', 'codex-guide']),
+    landingPageIndexes(['claude-cleanup', 'chatgpt-plus', 'claude-code', 'antigravity', 'faq', 'claude-ip', 'codex-reset', 'codex-guide']),
     // Build-time prerendering (SEO): snapshot the fully rendered React DOM of
     // every landing page so crawlers see real content without JS. The plugin's
     // static server resolves extensionless routes via cleanUrls to the flat

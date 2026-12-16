@@ -124,10 +124,11 @@ export default function HomePage() {
           </p>
         </div>
 
-        {/* Two product lines since the claude-max takedown (2026-11-30):
-            cap the grid width so the md:2-col layout stays visually centered
-            inside the 5xl section instead of hugging the left edge. */}
-        <div className="mx-auto grid max-w-4xl gap-6 md:grid-cols-2">
+        {/* Three product lines (ChatGPT / Claude / Antigravity) plus the
+            full-width Codex tutorial banner below them. Widened to 5xl with a
+            3-column lg layout so the three cards share one row without
+            hugging the left edge of the 5xl section. */}
+        <div className="mx-auto grid max-w-5xl gap-6 md:grid-cols-2 lg:grid-cols-3">
           {/* Entry: ChatGPT Plus / Codex landing page */}
           <a
             href="/chatgpt-plus"
@@ -185,8 +186,36 @@ export default function HomePage() {
             </span>
           </a>
 
+          {/* Entry: Antigravity (Google AI Pro / Ultra) recharge landing page */}
+          <a
+            href="/antigravity"
+            className="group relative flex flex-col overflow-hidden rounded-3xl border border-sky-500/40 bg-gradient-to-br from-hyper-lightCard via-hyper-lightCard to-sky-500/5 p-8 shadow-glow-card transition duration-300 hover:-translate-y-1 hover:border-sky-500 dark:from-hyper-darkCard dark:via-hyper-darkCard dark:to-sky-500/15"
+          >
+            <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-sky-500 via-cyan-400 to-hyper-violet" />
+            <div className="mb-3 flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-widest text-sky-600 dark:text-sky-400">
+              <span className="h-2 w-2 animate-pulse rounded-full bg-sky-500" />
+              ANTIGRAVITY / GEMINI
+            </div>
+            <h3 className="mb-1 text-2xl font-black tracking-tight transition group-hover:text-sky-600 dark:group-hover:text-sky-400">
+              反重力 Antigravity 官方代充
+            </h3>
+            <div className="mb-4 mt-2 flex items-baseline gap-1">
+              <span className="font-mono text-3xl font-black text-sky-600 dark:text-sky-400">¥136.25</span>
+              <span className="text-xs text-slate-400">起 · Pro / Ultra 两档</span>
+            </div>
+            <ul className="mb-6 space-y-2 text-sm text-slate-600 dark:text-slate-300">
+              <li>✓ Google AI Pro / Ultra 官方渠道月卡</li>
+              <li>✓ 卡密自助兑换 · 或顾问人工代办</li>
+              <li>✓ 质保订阅 30 天 · 官网商城可直购</li>
+            </ul>
+            <span className="mt-auto inline-flex items-center gap-1.5 text-sm font-bold text-sky-600 dark:text-sky-400">
+              查看代充套餐
+              <span className="transition group-hover:translate-x-1">→</span>
+            </span>
+          </a>
+
           {/* Entry: Codex / ChatGPT install & usage tutorial — spans the full
-              grid width below the two product cards; funnels cold traffic to
+              grid width below the three product cards; funnels cold traffic to
               the recharge flow after they read the setup steps. */}
           <a
             href="/codex-guide"

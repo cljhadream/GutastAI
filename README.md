@@ -14,7 +14,7 @@
 
 Gutast AI 的官方网站与内容矩阵，面向重度 AI Coding 使用者，提供两条主线：
 
-1. **Claude / ChatGPT 官方订阅办理**：自有账号、无需提供密码，官方渠道划扣，几分钟开通，全周期订阅保障。覆盖 Claude Pro、Claude Max 5x / 20x、ChatGPT Plus、Codex Pro 5x / 20x。
+1. **Claude / ChatGPT / 反重力官方订阅办理**：自有账号、无需提供密码，官方渠道划扣，几分钟开通，全周期订阅保障。覆盖 Claude Pro、Claude Max 5x / 20x、ChatGPT Plus、Codex Pro 5x / 20x，以及 Google AI Pro / Ultra 5x（反重力 Antigravity 额度）月卡代充。
 2. **免费自检工具与防封内容**：订阅前先检测，被封前先预防——Claude IP 风控检测、封号风险自查、新号养号指南、充值渠道对比等实战内容。
 
 ## 核心功能
@@ -38,10 +38,11 @@ Gutast AI 的官方网站与内容矩阵，面向重度 AI Coding 使用者，�
 - 最近一次重置详情（时间可在 UTC / 本地间切换、相对时间、中文翻译、原文链接、备用重置兑换方法）
 - 重置统计与完整历史；数据跟随最新公告自动更新
 
-### 官方订阅办理（Claude 充值 / ChatGPT Plus 充值）
+### 官方订阅办理（Claude 充值 / ChatGPT Plus 充值 / 反重力代充）
 
 - **Claude Pro / Max 充值**：自有账号办理，无需提供账号密码，支持正常续费
 - **ChatGPT Plus / Codex Pro 充值**：Daily Driver / 5X / 20X 三档算力，团队支持对公打款与开票
+- **反重力 Antigravity 月卡代充**：Google AI Pro ¥136.25 / AI Ultra 5x ¥576 起，iOS 官方渠道，卡密自助兑换或顾问代办，质保订阅 30 天
 - 官方正规渠道划扣激活，非共享账号、非 API 中转
 
 ## 防封与使用知识库（Blog）
@@ -74,6 +75,7 @@ Gutast AI 的官方网站与内容矩阵，面向重度 AI Coding 使用者，�
 - **Codex / ChatGPT 安装使用教程**：[gutast.com/codex-guide](https://www.gutast.com/codex-guide)
 - **ChatGPT Plus / Codex 充值**：[gutast.com/chatgpt-plus](https://www.gutast.com/chatgpt-plus)
 - **Claude Code 充值**：[gutast.com/claude-code](https://www.gutast.com/claude-code)
+- **反重力 Antigravity 代充**：[gutast.com/antigravity](https://www.gutast.com/antigravity)
 - **FAQ**：[gutast.com/faq](https://www.gutast.com/faq)
 
 ## 技术栈
@@ -95,6 +97,6 @@ npm run build    # production build
 
 ## 关键词索引
 
-Claude 充值 · Claude 代充 · Claude 订阅 · Claude Pro 充值 · Claude Max 5x · Claude Max 20x · Claude 封号 · Claude 账号被封 · Claude 防封 · Claude 解封申诉 · Claude IP 检测 · Claude IP 风控 · 静态住宅 IP · IP 纯净度检测 · Claude 养号 · Claude Code 教程 · Claude Code IPv6 · Claude Code 时区 · ChatGPT Plus 充值 · ChatGPT 代充 · Codex Pro 代充 · AI 编程订阅 · AI Coding 订阅办理 · Gutast AI
+Claude 充值 · Claude 代充 · Claude 订阅 · Claude Pro 充值 · Claude Max 5x · Claude Max 20x · Claude 封号 · Claude 账号被封 · Claude 防封 · Claude 解封申诉 · Claude IP 检测 · Claude IP 风控 · 静态住宅 IP · IP 纯净度检测 · Claude 养号 · Claude Code 教程 · Claude Code IPv6 · Claude Code 时区 · ChatGPT Plus 充值 · ChatGPT 代充 · Codex Pro 代充 · 反重力代充 · Antigravity 充值 · Google AI Pro 月卡 · Google AI Ultra 代充 · Gemini 代充 · AI 编程订阅 · AI Coding 订阅办理 · Gutast AI
 
 © 2026 Gutast AI · [隐私政策](https://www.gutast.com/privacy-policy) · [退款政策](https://www.gutast.com/refund-policy) · [服务条款](https://www.gutast.com/terms-of-service)

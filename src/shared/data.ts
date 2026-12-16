@@ -163,6 +163,52 @@ export const CLAUDE_NOTES = [
   },
 ];
 
+// Antigravity (反重力) recharge plans: Google's agent-first coding IDE ships
+// higher usage quotas with a Google AI Pro / Ultra subscription, so these SKUs
+// are Google AI Pro (US$20) and AI Ultra 5x (US$100) monthly-card recharges.
+// Card-key SKUs are self-redeemed; the Ultra assisted SKU is handled by a
+// consultant. Prices keep their exact cents (¥136.25 / ¥576 / ¥862.5).
+export const ANTIGRAVITY_PLANS: Plan[] = [
+  {
+    label: 'Standard',
+    name: 'Google AI Pro',
+    price: 136.25,
+    note: 'iOS 渠道',
+    desc: '20 美元官方正价月卡，含 Antigravity 与 Gemini 高级模型额度，下单后自助兑换，质保订阅 30 天。',
+    cta: '添加企微 · 办理 Pro',
+    service: 'Google AI Pro（¥136.25/月 · iOS 渠道）',
+  },
+  {
+    label: 'Heavy Computing',
+    name: 'Google AI Ultra 5x',
+    price: 576,
+    cta: '立即开通 Ultra 5x',
+    service: 'Google AI Ultra 5x（100 美元月卡）',
+    featured: true,
+    badge: '🔥 重度用户首选',
+    options: [
+      { name: '卡密直充', desc: '100 美元月卡 · 自助兑换 · 质保到账', price: 576 },
+      { name: '人工代充', desc: '100 美元月卡 · 顾问代办 · 质保订阅 30 天', price: 862.5 },
+    ],
+  },
+];
+
+// Recharge commitments for the Antigravity line (rendered under the cards).
+export const ANTIGRAVITY_NOTES = [
+  {
+    // Shield emoji written as escape sequences to avoid encoding corruption
+    icon: '\u{1F6E1}\u{FE0F}',
+    title: '质保订阅 30 天',
+    desc: '开通起 30 天内订阅失效免费补期；账号自身违规使用，以及 Google 官方对额度、模型范围的调整或封号，不在质保范围内。',
+  },
+  {
+    // Mobile phone emoji written as escape sequences to avoid encoding corruption
+    icon: '\u{1F4F1}',
+    title: 'iOS 渠道 · 卡密 / 人工可选',
+    desc: 'Pro 与 Ultra 均走 iOS 官方渠道：卡密档下单后自助兑换，Ultra 人工档由企微顾问全程代办。',
+  },
+];
+
 // Guide screenshot: where to copy the Organization ID in claude.ai settings.
 // Claude recharge only needs this ID — no password or verification code.
 export const ORG_GUIDE_SRC = '/claude_get_orgonization_id_guide.webp';
@@ -231,6 +277,32 @@ export const FAQ_ITEMS: FaqItem[] = [
     q: 'Claude 中转 / 镜像和官方代充有什么区别？哪个更稳定？',
     a: '中转 / 镜像站把您的请求转发到共享账号或第三方接口，额度多人共享、随时可能跑路失联，也更容易被官方风控标记。Gutast 的 Claude 充值则是在您自己的官方账号上代充 Pro / Max 5x / Max 20x，官方客户端直连 Anthropic 官方服务器，不经过任何中转节点，是长期使用最稳定的方案。',
     topic: 'claude',
+  },
+];
+
+// Page-scoped FAQ for the Antigravity line. Kept separate from FAQ_ITEMS so
+// the generic filter above stays untouched; the visible list must mirror the
+// FAQPage JSON-LD in antigravity.html.
+export const ANTIGRAVITY_FAQ: FaqItem[] = [
+  {
+    q: '反重力（Antigravity）代充是什么？和 Google AI Pro / Ultra 有什么关系？',
+    a: 'Antigravity 是 Google 推出的智能体（Agent）编程 IDE，更高的使用额度随 Google AI Pro / Ultra 订阅一起提供。Gutast 提供的是 Google AI Pro（20 美元）与 AI Ultra 5x（100 美元）月卡的官方代充，开通后用同一 Google 账号即可使用 Antigravity 的对应额度，具体额度以您账号的计划页为准。',
+    topic: 'general',
+  },
+  {
+    q: '卡密直充和人工代充怎么选？',
+    a: '卡密档下单后自助兑换，即买即用，适合熟悉流程的用户；人工档由企微顾问在您的账号上代为办理，全程跟单交付，适合追求省心的用户。两者都是 iOS 官方渠道，按需选择即可。',
+    topic: 'general',
+  },
+  {
+    q: '质保覆盖哪些情况？',
+    a: '套餐开通起 30 天内订阅失效免费补期续保；账号自身违规使用，以及 Google 官方对额度、模型范围的调整或封号，不在质保范围内。公司客户可代开数电发票。',
+    topic: 'general',
+  },
+  {
+    q: '怎么下单？多久能开通？',
+    a: '两种方式：直接在官方商城下单，或添加企业微信客服咨询下单。卡密档下单后自助兑换通常即时到账，人工档由顾问办理，通常几分钟内开通。',
+    topic: 'general',
   },
 ];
 
