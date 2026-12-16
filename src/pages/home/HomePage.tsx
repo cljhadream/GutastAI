@@ -205,7 +205,7 @@ export default function HomePage() {
             </div>
             <ul className="mb-6 space-y-2 text-sm text-slate-600 dark:text-slate-300">
               <li>✓ Google AI Pro / Ultra 官方渠道月卡</li>
-              <li>✓ 卡密自助兑换 · 或顾问人工代办</li>
+              <li>✓ 卡密直充 · 或顾问人工代办</li>
               <li>✓ 质保订阅 30 天 · 官网商城可直购</li>
             </ul>
             <span className="mt-auto inline-flex items-center gap-1.5 text-sm font-bold text-sky-600 dark:text-sky-400">

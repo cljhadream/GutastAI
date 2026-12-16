@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useId, useState, type ReactNode } from 'react';
-import { QR_SRC, SHOP_NAME, SHOP_URL } from './data';
+import { QR_SRC, SHOP_URL } from './data';
 
 /**
  * Shared page chrome for every landing page: theme switching, sticky header,
@@ -82,32 +82,41 @@ const SCOPED_CSS = `
 
 // Cross-page navigation: each topic ranks on its own landing page, so the
 // header and footer link between pages instead of same-page anchors.
-// `primary` links appear in the desktop header nav; the rest only show in the
-// mobile hamburger panel (vertical list has room for them) and the footer,
-// otherwise 7 inline links overflow the header and wrap onto two lines.
-const NAV_LINKS: { href: string; label: string; pulse?: boolean; primary?: boolean; external?: boolean }[] = [
-  { href: '/chatgpt-plus', label: 'ChatGPT Plus 充值', primary: true },
-  { href: '/claude-code', label: 'Claude 会员代充', pulse: true, primary: true },
-  // Newest product line (Antigravity / Google AI Pro · Ultra recharge). Kept
-  // non-primary so the desktop header row stays one line; still reachable from
-  // the mobile hamburger panel, the footer directory and the homepage card.
-  { href: '/antigravity', label: '反重力代充' },
-  // Label is product-scoped: the demo video records the ChatGPT flow only,
+//
+// Desktop header (lg+): three product links, the external mall CTA, then a
+// "工具" dropdown for the free self-check tools — the row stays a single clean
+// line instead of five flat links. Mobile hamburger panel: one flat vertical
+// list (it has room for everything the desktop header splits up).
+type NavLink = { href: string; label: string; pulse?: boolean; external?: boolean };
+
+const PRODUCT_NAV_LINKS: NavLink[] = [
+  { href: '/chatgpt-plus', label: 'ChatGPT 充值' },
+  { href: '/claude-code', label: 'Claude 充值', pulse: true },
+  { href: '/antigravity', label: '反重力充值' },
+];
+
+// Official direct-purchase mall on a third-party marketplace: opens in a new
+// tab so the visitor keeps this site as their fallback entry point.
+const SHOP_NAV_LINK: NavLink = { href: SHOP_URL, label: '在线商城', external: true };
+
+// Free self-check tools: grouped under the desktop "工具" dropdown so they
+// don't crowd the product row.
+const TOOL_NAV_LINKS: NavLink[] = [
+  { href: '/claude-ip', label: 'Claude IP 检测' },
+  { href: '/codex-reset', label: 'Codex 重置追踪' },
+];
+
+// Flat list for the mobile hamburger panel (a vertical list has room for all).
+const NAV_LINKS: NavLink[] = [
+  ...PRODUCT_NAV_LINKS,
+  SHOP_NAV_LINK,
+  ...TOOL_NAV_LINKS,
+  // Product-scoped deep links: the demo video records the ChatGPT flow only,
   // so visitors on the Claude page don't expect a Claude recording there.
   { href: '/chatgpt-plus#video-section', label: 'ChatGPT 充值实录' },
   { href: '/chatgpt-plus#why-section', label: '防坑保障' },
-  { href: '/claude-ip', label: 'Claude IP 检测', primary: true },
   { href: '/faq', label: '常见问题' },
-  // Newest offering: the Codex reset tracker. Promoted to the desktop header
-  // and kept last so the freshest page is reachable from every page.
-  { href: '/codex-reset', label: 'Codex 重置追踪', primary: true },
-  // Long-form install/usage tutorial that funnels to the recharge flow; kept
-  // non-primary so the desktop header (already 5 primary links) stays one row.
   { href: '/codex-guide', label: 'Codex 安装教程' },
-  // Official direct-purchase mall on a third-party marketplace: opens in a new
-  // tab so the visitor keeps this site as their fallback entry point. Named to
-  // convey safety, reliability and refundability (see data.ts).
-  { href: SHOP_URL, label: SHOP_NAME, primary: true, external: true },
 ];
 
 // Footer directories: product links and legal pages keep their full keyword
@@ -358,19 +367,17 @@ export default function AppShell({
                 </span>
               </a>
 
-              {/* Cross-page nav: primary product links only, nowrap so labels
-                  never wrap even if fonts render wider than estimated. Hidden in
-                  tool-page mode so only the brand/home link remains. */}
+              {/* Cross-page nav: three product links, the external mall CTA and
+                  a "工具" dropdown for the free tools — one clean row. Hidden
+                  in tool-page mode so only the brand/home link remains. */}
               {!hideNavLinks && (
                 <nav className="hidden items-center gap-5 text-sm font-semibold text-slate-600 lg:flex dark:text-slate-300">
-                  {NAV_LINKS.filter((link) => link.primary).map((link) => {
-                    const active = !link.external && isActive(link.href, currentPage);
+                  {PRODUCT_NAV_LINKS.map((link) => {
+                    const active = isActive(link.href, currentPage);
                     return (
                       <a
                         key={link.href}
                         href={link.href}
-                        target={link.external ? '_blank' : undefined}
-                        rel={link.external ? 'noopener noreferrer' : undefined}
                         aria-current={active ? 'page' : undefined}
                         className={`flex items-center gap-1.5 whitespace-nowrap transition hover:text-hyper-orange ${
                           active ? 'text-hyper-orange' : ''
@@ -381,6 +388,49 @@ export default function AppShell({
                       </a>
                     );
                   })}
+
+                  {/* External mall CTA */}
+                  <a
+                    href={SHOP_NAV_LINK.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="whitespace-nowrap transition hover:text-hyper-orange"
+                  >
+                    {SHOP_NAV_LINK.label}
+                  </a>
+
+                  {/* "工具" dropdown: free self-check tools, revealed on
+                      hover/focus. Sub-links stay in the DOM so crawlers still
+                      see them; pt-3 forms a hover bridge to the panel. */}
+                  <div className="group relative">
+                    <button
+                      type="button"
+                      aria-haspopup="true"
+                      className="flex items-center gap-1 whitespace-nowrap transition hover:text-hyper-orange"
+                    >
+                      <span>工具</span>
+                      <span className="text-[10px] opacity-60 transition-transform group-hover:rotate-180">▾</span>
+                    </button>
+                    <div className="invisible absolute left-1/2 top-full z-50 w-48 -translate-x-1/2 pt-3 opacity-0 transition group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
+                      <div className="overflow-hidden rounded-2xl border border-hyper-lightBorder bg-hyper-lightBg/95 p-1.5 shadow-glow-card backdrop-blur-xl dark:border-hyper-darkBorder dark:bg-hyper-darkBg/95">
+                        {TOOL_NAV_LINKS.map((link) => {
+                          const active = isActive(link.href, currentPage);
+                          return (
+                            <a
+                              key={link.href}
+                              href={link.href}
+                              aria-current={active ? 'page' : undefined}
+                              className={`block whitespace-nowrap rounded-xl px-3.5 py-2.5 text-sm font-semibold transition hover:bg-hyper-orange/10 hover:text-hyper-orange ${
+                                active ? 'text-hyper-orange' : 'text-slate-600 dark:text-slate-300'
+                              }`}
+                            >
+                              {link.label}
+                            </a>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
                 </nav>
               )}
 

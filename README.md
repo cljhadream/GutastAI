@@ -42,7 +42,7 @@ Gutast AI 的官方网站与内容矩阵，面向重度 AI Coding 使用者，�
 
 - **Claude Pro / Max 充值**：自有账号办理，无需提供账号密码，支持正常续费
 - **ChatGPT Plus / Codex Pro 充值**：Daily Driver / 5X / 20X 三档算力，团队支持对公打款与开票
-- **反重力 Antigravity 月卡代充**：Google AI Pro ¥136.25 / AI Ultra 5x ¥576 起，iOS 官方渠道，卡密自助兑换或顾问代办，质保订阅 30 天
+- **反重力 Antigravity 月卡代充**：Google AI Pro ¥136.25 / AI Ultra 5x ¥576 起，iOS 官方渠道，卡密直充或顾问代办，质保订阅 30 天
 - 官方正规渠道划扣激活，非共享账号、非 API 中转
 
 ## 防封与使用知识库（Blog）

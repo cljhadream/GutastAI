@@ -174,7 +174,7 @@ export const ANTIGRAVITY_PLANS: Plan[] = [
     name: 'Google AI Pro',
     price: 136.25,
     note: 'iOS 渠道',
-    desc: '20 美元官方正价月卡，含 Antigravity 与 Gemini 高级模型额度，下单后自助兑换，质保订阅 30 天。',
+    desc: '20 美元官方正价月卡，含 Antigravity 与 Gemini 高级模型额度，下单后直充，质保订阅 30 天。',
     cta: '添加企微 · 办理 Pro',
     service: 'Google AI Pro（¥136.25/月 · iOS 渠道）',
   },
@@ -187,7 +187,7 @@ export const ANTIGRAVITY_PLANS: Plan[] = [
     featured: true,
     badge: '🔥 重度用户首选',
     options: [
-      { name: '卡密直充', desc: '100 美元月卡 · 自助兑换 · 质保到账', price: 576 },
+      { name: '卡密直充', desc: '100 美元月卡 · 卡密直充 · 质保到账', price: 576 },
       { name: '人工代充', desc: '100 美元月卡 · 顾问代办 · 质保订阅 30 天', price: 862.5 },
     ],
   },
@@ -205,7 +205,7 @@ export const ANTIGRAVITY_NOTES = [
     // Mobile phone emoji written as escape sequences to avoid encoding corruption
     icon: '\u{1F4F1}',
     title: 'iOS 渠道 · 卡密 / 人工可选',
-    desc: 'Pro 与 Ultra 均走 iOS 官方渠道：卡密档下单后自助兑换，Ultra 人工档由企微顾问全程代办。',
+    desc: 'Pro 与 Ultra 均走 iOS 官方渠道：卡密档下单后直充，Ultra 人工档由企微顾问全程代办。',
   },
 ];
 
@@ -291,7 +291,7 @@ export const ANTIGRAVITY_FAQ: FaqItem[] = [
   },
   {
     q: '卡密直充和人工代充怎么选？',
-    a: '卡密档下单后自助兑换，即买即用，适合熟悉流程的用户；人工档由企微顾问在您的账号上代为办理，全程跟单交付，适合追求省心的用户。两者都是 iOS 官方渠道，按需选择即可。',
+    a: '卡密档下单后直充，即买即用，适合熟悉流程的用户；人工档由企微顾问在您的账号上代为办理，全程跟单交付，适合追求省心的用户。两者都是 iOS 官方渠道，按需选择即可。',
     topic: 'general',
   },
   {
@@ -301,7 +301,7 @@ export const ANTIGRAVITY_FAQ: FaqItem[] = [
   },
   {
     q: '怎么下单？多久能开通？',
-    a: '两种方式：直接在官方商城下单，或添加企业微信客服咨询下单。卡密档下单后自助兑换通常即时到账，人工档由顾问办理，通常几分钟内开通。',
+    a: '两种方式：直接在官方商城下单，或添加企业微信客服咨询下单。卡密档下单后直充通常即时到账，人工档由顾问办理，通常几分钟内开通。',
     topic: 'general',
   },
 ];

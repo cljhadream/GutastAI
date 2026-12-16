@@ -25,7 +25,7 @@ export default function AntigravityPage() {
         <div className="mb-8 flex flex-wrap items-center justify-center gap-2">
           <div className="inline-flex items-center gap-2 rounded-full border border-sky-500/20 bg-sky-500/10 px-4 py-2 font-mono text-xs font-bold text-sky-600 dark:text-sky-400">
             <span className="h-2 w-2 animate-pulse rounded-full bg-sky-500" />
-            iOS 官方渠道 · 卡密自助 / 顾问代办
+            iOS 官方渠道 · 卡密直充 / 顾问代办
           </div>
           <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-4 py-2 font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">
             <span className="h-2 w-2 rounded-full bg-emerald-500" />
@@ -44,7 +44,7 @@ export default function AntigravityPage() {
         <p className="mx-auto mb-8 max-w-2xl text-base leading-relaxed text-slate-600 dark:text-slate-300 md:text-lg">
           Google AI Pro <strong className="font-bold font-mono text-hyper-orange">¥136.25</strong> /月、AI Ultra 5x{' '}
           <strong className="font-bold font-mono text-hyper-orange">¥576 起</strong>
-          ，iOS 官方渠道月卡——开通后用同一 Google 账号即可解锁 Antigravity 与 Gemini 高级额度，卡密自助兑换或顾问
+          ，iOS 官方渠道月卡——开通后用同一 Google 账号即可解锁 Antigravity 与 Gemini 高级额度，卡密直充或顾问
           <strong className="font-bold text-slate-900 underline decoration-hyper-orange dark:text-white">全程代办</strong>
           ，官网商城下单或加客服咨询均可。
         </p>
@@ -109,7 +109,7 @@ export default function AntigravityPage() {
               <ul className="space-y-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
                 <li>✓ 20 美元官方正价月卡</li>
                 <li>✓ 含 Antigravity 与 Gemini 高级模型额度</li>
-                <li>✓ 卡密自助兑换，即买即用</li>
+                <li>✓ 卡密直充，即买即用</li>
               </ul>
             </div>
             <div className="rounded-2xl border-2 border-sky-500/40 bg-sky-500/[0.06] p-6 shadow-sm">
@@ -313,7 +313,7 @@ export default function AntigravityPage() {
         <div className="relative overflow-hidden rounded-3xl border border-sky-500/30 bg-gradient-to-r from-sky-500/10 via-transparent to-hyper-violet/10 p-10 text-center">
           <h2 className="mb-2 text-2xl font-black tracking-tight">开通反重力 Antigravity 额度</h2>
           <p className="mb-6 text-sm text-slate-500 dark:text-slate-400">
-            官网商城下单，或添加企微顾问咨询下单；卡密档自助兑换，人工档顾问全程代办。
+            官网商城下单，或添加企微顾问咨询下单；卡密档直充，人工档顾问全程代办。
           </p>
           <div className="flex flex-col items-center justify-center gap-4 sm:flex-row">
             <button
