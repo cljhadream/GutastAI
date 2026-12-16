@@ -1,4 +1,5 @@
 ﻿import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import SideRailAds from './SideRailAds';
 import { SUPPORTED_REGIONS } from './supportedRegions';
 import {
   API_HOST,
@@ -2099,6 +2100,9 @@ export default function ClaudeRiskCheckPage() {
 
   return (
     <StandaloneShell>
+      {/* Floating cross-sell rails in the desktop side gutters */}
+      <SideRailAds />
+
       {/* ================= Hero ================= */}
       <section className="relative mx-auto max-w-4xl px-6 pb-8 pt-14 text-center">
         {/* Single-topic H1: this page targets "Claude IP 检测 / IP 纯净度" queries */}
