@@ -4,7 +4,8 @@
 // are cleaning up their Claude network environment). Rendered as a fixed
 // overlay so the two cards follow the scroll, pinned to the left and right
 // gutters of the content column. Kept out of <main> flow so it never affects
-// the tool's layout, and hidden below 1440px where the gutters are too narrow.
+// the tool's layout, and hidden below 1280px where the gutters are too narrow
+// (1280px is reachable by common laptops once OS display scaling is applied).
 //
 // Copy / assets / links come from the marketing brief:
 // Kiword-web/doc/marketing/side-rail-ads-content-brief.md
@@ -70,19 +71,19 @@ function RailCard({ ad }: { ad: RailAd }) {
       target="_blank"
       rel="noopener"
       aria-label={`${ad.name}：${ad.title}`}
-      className="group pointer-events-auto block w-56 rounded-2xl border border-hyper-lightBorder bg-hyper-lightCard p-4 shadow-lg transition duration-200 hover:border-hyper-orange/50 hover:shadow-xl dark:border-hyper-darkBorder dark:bg-hyper-darkCard"
+      className="group pointer-events-auto block w-40 rounded-2xl border border-hyper-lightBorder bg-hyper-lightCard p-4 shadow-lg transition duration-200 hover:border-hyper-orange/50 hover:shadow-xl 2xl:w-56 dark:border-hyper-darkBorder dark:bg-hyper-darkCard"
     >
       {/* Logo + product name */}
-      <div className="flex items-center gap-2.5">
+      <div className="flex items-center gap-2">
         <img
           src={ad.logo}
           alt={ad.logoAlt}
-          width={40}
-          height={40}
+          width={36}
+          height={36}
           loading="lazy"
-          className="h-10 w-10 shrink-0 object-contain"
+          className="h-9 w-9 shrink-0 object-contain"
         />
-        <span className="text-sm font-black tracking-tight text-slate-900 dark:text-white">
+        <span className="min-w-0 text-[13px] font-black leading-tight tracking-tight text-slate-900 dark:text-white">
           {ad.name}
         </span>
       </div>
@@ -116,12 +117,12 @@ function RailCard({ ad }: { ad: RailAd }) {
  */
 export default function SideRailAds() {
   return (
-    <div className="pointer-events-none fixed inset-0 z-30 hidden min-[1440px]:block">
-      <div className="relative mx-auto h-full max-w-[1440px] px-6">
-        <div className="absolute left-0 top-1/2 -translate-y-1/2">
+    <div className="pointer-events-none fixed inset-0 z-30 hidden xl:block">
+      <div className="relative mx-auto h-full max-w-[1440px]">
+        <div className="absolute left-6 top-1/2 -translate-y-1/2">
           <RailCard ad={RAIL_ADS[0]} />
         </div>
-        <div className="absolute right-0 top-1/2 -translate-y-1/2">
+        <div className="absolute right-6 top-1/2 -translate-y-1/2">
           <RailCard ad={RAIL_ADS[1]} />
         </div>
       </div>
