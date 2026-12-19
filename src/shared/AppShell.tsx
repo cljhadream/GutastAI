@@ -327,6 +327,15 @@ export default function AppShell({
   }, [modalService]);
 
   const cleanupGuide = currentPage === "claude-cleanup";
+  const stickyCta = cleanupGuide
+    ? { service: 'KYC 认证咨询', label: '咨询 Claude KYC 下一步', detail: '先确认认证要求与处理方式' }
+    : currentPage === 'chatgpt-plus'
+      ? { service: 'ChatGPT Plus / Codex 套餐咨询', label: '咨询 Plus / Codex 套餐', detail: 'Plus ¥129/月起' }
+      : currentPage === 'claude-code'
+        ? { service: 'Claude Pro / Max 套餐咨询', label: '咨询 Claude Pro / Max', detail: 'Pro ¥158/月起 · 可选 Max' }
+        : currentPage === 'antigravity'
+          ? { service: 'Antigravity 充值咨询', label: '咨询 Antigravity 充值', detail: 'Pro ¥136.25/月起' }
+          : { service: 'AI 订阅套餐咨询', label: '咨询 AI 订阅方案', detail: 'ChatGPT · Claude · Antigravity' };
   const openModal = (service: string) => setModalService(cleanupGuide ? "KYC 认证咨询" : service);
   const closeModal = () => setModalService(null);
 
@@ -345,7 +354,11 @@ export default function AppShell({
           <div className="pointer-events-none absolute top-0 left-1/2 -z-10 h-[350px] w-[700px] -translate-x-1/2 bg-gradient-to-b from-hyper-orange/20 via-hyper-indigo/15 to-transparent blur-[120px]" />
 
           {/* ================= Header ================= */}
-          <header className="sticky top-0 z-40 border-b border-hyper-lightBorder bg-hyper-lightBg/80 backdrop-blur-xl transition-colors dark:border-hyper-darkBorder dark:bg-hyper-darkBg/80">
+          {/* z-50 keeps the header above the z-40 sticky CTA chrome. Some mobile
+              in-app WebViews (Android X5/TBS) mis-composite fixed, blurred
+              layers on top of this sticky header; the higher stack order stops
+              that stray layer from ever covering the brand row. */}
+          <header className="sticky top-0 z-50 border-b border-hyper-lightBorder bg-hyper-lightBg/80 backdrop-blur-xl transition-colors dark:border-hyper-darkBorder dark:bg-hyper-darkBg/80">
             <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
               {/* Brand: always back to the hub page */}
               <a href="/" className="group flex items-center gap-2 sm:gap-3" aria-label="Gutast AI 首页">
@@ -645,28 +658,34 @@ export default function AppShell({
           {!hideSalesChrome && (
             <button
             type="button"
-            onClick={() => openModal('企微专席')}
+            onClick={() => openModal(stickyCta.service)}
+            aria-label={stickyCta.label}
             aria-hidden={!scrolled}
             className={`fixed bottom-8 right-6 z-40 hidden items-center gap-2.5 rounded-full bg-gradient-to-r from-wechat to-wechat-dark px-6 py-3.5 text-sm font-bold text-white shadow-glow-wechat transition-all duration-300 hover:shadow-glow-wechat-lg active:scale-95 lg:flex ${
               scrolled ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-4 opacity-0'
             }`}
           >
             <WechatIcon className="h-5 w-5" />
-            {cleanupGuide ? "联系 KYC 客服" : "微信扫码 · 顾问秒回"}
+            {cleanupGuide ? '联系 KYC 客服' : stickyCta.label}
             </button>
           )}
 
-          {/* Mobile bottom bar */}
+          {/* Mobile bottom bar. Rendered fully opaque on purpose: a blurred,
+              translucent fixed layer is mis-composited by some mobile in-app
+              WebViews (Android X5/TBS), which paints a second ghost copy of the
+              bar at the top of the viewport and hides the header. Its stack
+              order stays below the header (z-40 < z-50) for the same reason. */}
           {!hideSalesChrome && (
-            <div className="fixed inset-x-0 bottom-0 z-40 border-t border-hyper-lightBorder bg-hyper-lightBg/90 px-4 pb-[env(safe-area-inset-bottom)] pt-3 backdrop-blur-xl dark:border-hyper-darkBorder dark:bg-hyper-darkBg/90 lg:hidden">
+            <div className="fixed inset-x-0 bottom-0 z-40 border-t border-hyper-lightBorder bg-hyper-lightBg px-4 pb-[env(safe-area-inset-bottom)] pt-3 dark:border-hyper-darkBorder dark:bg-hyper-darkBg lg:hidden">
             <button
               type="button"
-              onClick={() => openModal('快速办理通道')}
+              onClick={() => openModal(stickyCta.service)}
+              aria-label={stickyCta.label}
               className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-wechat to-wechat-dark py-3.5 text-sm font-extrabold text-white shadow-glow-wechat active:scale-95"
             >
               <WechatIcon className="h-5 w-5" />
-              {cleanupGuide ? "联系 KYC 客服" : "微信扫码 · ¥129 起办理"}
-              <span className="rounded-md bg-black/20 px-2 py-0.5 font-mono text-[11px] font-medium opacity-90">{cleanupGuide ? "企业微信" : "无需密码 · 几分钟到账"}</span>
+              {cleanupGuide ? '联系 KYC 客服' : stickyCta.label}
+              <span className="rounded-md bg-black/20 px-2 py-0.5 font-mono text-[11px] font-medium opacity-90">{cleanupGuide ? '企业微信' : stickyCta.detail}</span>
             </button>
             </div>
           )}
@@ -677,7 +696,7 @@ export default function AppShell({
               page-level CTAs. */}
           {modalService && (
             <div
-              className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
+              className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
               onClick={(e) => {
                 if (e.target === e.currentTarget) closeModal();
               }}

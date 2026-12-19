@@ -79,39 +79,27 @@ export default function HomePage() {
           ))}
         </div>
 
-        {/* Primary CTA row: two parallel conversion paths — add the WeChat
-            consultant, or place the order directly on the official mall
-            (safe, refundable, no WeChat required). */}
+        {/* Choose the relevant product first; keep consultation available for
+            visitors who are not sure which plan fits. */}
         <div className="flex flex-col items-center justify-center gap-4 sm:flex-row">
+          <a
+            href="#products"
+            className="flex w-full items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-hyper-orange to-hyper-amber px-8 py-4 text-base font-bold text-white shadow-glow-orange active:scale-95 sm:w-auto"
+          >
+            <span>先选要办理的产品</span>
+            <span className="rounded-md bg-black/20 px-2 py-0.5 font-mono text-xs opacity-90">查看套餐与流程 ↓</span>
+          </a>
+
           <button
             type="button"
-            onClick={() => openModal('快速办理通道')}
+            onClick={() => openModal('AI 订阅套餐咨询')}
             className="xa-btn-ignite-wechat flex w-full items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-wechat to-wechat-dark px-8 py-4 text-base font-bold text-white shadow-glow-wechat active:scale-95 sm:w-auto"
           >
             <WechatIcon className="h-6 w-6" />
-            <span>扫码添加企业微信办理</span>
-            <span className="rounded-md bg-black/20 px-2 py-0.5 font-mono text-xs opacity-90">几分钟到账 →</span>
+            <span>不确定选哪档？问顾问</span>
+            <span className="rounded-md bg-black/20 px-2 py-0.5 font-mono text-xs opacity-90">微信咨询 →</span>
           </button>
-
-          {/* Direct purchase: skips the WeChat step entirely */}
-          <a
-            href={SHOP_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex w-full items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-hyper-orange to-hyper-amber px-8 py-4 text-base font-bold text-white shadow-glow-orange active:scale-95 sm:w-auto"
-          >
-            <span>官方商城直接下单</span>
-            <span className="rounded-md bg-black/20 px-2 py-0.5 font-mono text-xs opacity-90">安全可退 →</span>
-          </a>
         </div>
-
-        {/* Demoted to a text link so the two primary CTAs stay the focus */}
-        <a
-          href="#products"
-          className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-slate-400 transition hover:text-hyper-orange dark:text-slate-500"
-        >
-          或先浏览产品线与套餐 ↓
-        </a>
       </section>
 
       {/* ================= Product line entry cards ================= */}

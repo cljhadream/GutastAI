@@ -63,8 +63,8 @@ export default function AntigravityPage() {
             className="xa-btn-ignite-wechat flex w-full items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-wechat to-wechat-dark px-8 py-4 text-base font-bold text-white shadow-glow-wechat active:scale-95 sm:w-auto"
           >
             <WechatIcon className="h-6 w-6" />
-            <span>加客服咨询下单</span>
-            <span className="rounded-md bg-black/20 px-2 py-0.5 font-mono text-xs opacity-90">顾问秒回 →</span>
+            <span>咨询 Antigravity 套餐</span>
+            <span className="rounded-md bg-black/20 px-2 py-0.5 font-mono text-xs opacity-90">Pro ¥136.25/月起</span>
           </button>
 
           <a
@@ -73,8 +73,8 @@ export default function AntigravityPage() {
             rel="noopener noreferrer"
             className="flex w-full items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-sky-500 to-hyper-violet px-8 py-4 text-base font-bold text-white shadow-lg active:scale-95 sm:w-auto"
           >
-            <span>官网商城直接下单</span>
-            <span className="rounded-md bg-black/20 px-2 py-0.5 font-mono text-xs opacity-90">安全可退 →</span>
+            <span>前往官方商城选购</span>
+            <span className="rounded-md bg-black/20 px-2 py-0.5 font-mono text-xs opacity-90">支付宝 / 微信支付</span>
           </a>
         </div>
 
@@ -82,7 +82,7 @@ export default function AntigravityPage() {
           href="#plans"
           className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-slate-400 transition hover:text-sky-500 dark:text-slate-500"
         >
-          或先看两档套餐 ↓
+          或先看两档价格与额度 ↓
         </a>
       </section>
 

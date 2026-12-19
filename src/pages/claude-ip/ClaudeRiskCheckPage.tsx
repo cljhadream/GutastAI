@@ -2476,6 +2476,11 @@ export default function ClaudeRiskCheckPage() {
           </section>
         </div>
 
+        {/* ===== In-flow cross-sell cards for the widths where the side rails
+            are hidden (<1280px). Sits directly above the verdict card, right
+            where the detection result lands ===== */}
+        <InlineAds />
+
         {/* ================= Core checks summary right under the hero, so
               both headline answers (score + overall verdict) read first ================= */}
         <CoreChecksCard checks={checks} checkedAt={checkedAt} onRecheck={runChecks} />
@@ -3003,11 +3008,6 @@ export default function ClaudeRiskCheckPage() {
             </p>
           </DashCard>
         </div>
-
-        {/* ===== In-flow cross-sell cards for the widths where the side rails
-            are hidden (<1280px). Sits right after the detector output, where a
-            risky exit IP makes the residential-IP pitch most relevant ===== */}
-        <InlineAds />
 
         {/* ===== IP 类型 × 适用场景 matrix: static reference content, prerendered
             for crawlers and for readers deciding whether to swap the exit ===== */}

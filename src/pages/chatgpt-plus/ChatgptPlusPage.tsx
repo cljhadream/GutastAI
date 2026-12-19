@@ -75,19 +75,19 @@ export default function ChatgptPlusPage() {
         <div className="flex flex-col items-center justify-center gap-4 sm:flex-row">
           <button
             type="button"
-            onClick={() => openModal('快速办理通道')}
+            onClick={() => openModal('ChatGPT Plus / Codex 套餐咨询')}
             className="xa-btn-ignite-wechat flex w-full items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-wechat to-wechat-dark px-8 py-4 text-base font-bold text-white shadow-glow-wechat active:scale-95 sm:w-auto"
           >
             <WechatIcon className="h-6 w-6" />
-            <span>扫码添加企业微信办理</span>
-            <span className="rounded-md bg-black/20 px-2 py-0.5 font-mono text-xs opacity-90">几分钟到账 →</span>
+            <span>咨询 Plus / Codex 套餐</span>
+            <span className="rounded-md bg-black/20 px-2 py-0.5 font-mono text-xs opacity-90">Plus ¥129/月起</span>
           </button>
 
           <a
             href="#pricing-section"
             className="w-full rounded-2xl border border-hyper-lightBorder bg-hyper-lightCard/50 px-7 py-4 text-center text-sm font-bold shadow-sm backdrop-blur-md transition hover:border-hyper-orange hover:text-hyper-orange dark:border-hyper-darkBorder dark:bg-hyper-darkCard/50 sm:w-auto"
           >
-            查看硬核定价表 ↓
+            查看套餐价格与额度 ↓
           </a>
         </div>
       </section>

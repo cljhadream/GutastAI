@@ -62,19 +62,19 @@ export default function ClaudeCodePage() {
         <div className="flex flex-col items-center justify-center gap-4 sm:flex-row">
           <button
             type="button"
-            onClick={() => openModal('Claude 会员代充')}
+            onClick={() => openModal('Claude Pro / Max 套餐咨询')}
             className="xa-btn-ignite-wechat flex w-full items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-wechat to-wechat-dark px-8 py-4 text-base font-bold text-white shadow-glow-wechat active:scale-95 sm:w-auto"
           >
             <WechatIcon className="h-6 w-6" />
-            <span>扫码选档 · 立即开通</span>
-            <span className="rounded-md bg-black/20 px-2 py-0.5 font-mono text-xs opacity-90">¥158 起 →</span>
+            <span>咨询 Claude Pro / Max</span>
+            <span className="rounded-md bg-black/20 px-2 py-0.5 font-mono text-xs opacity-90">Pro ¥158/月起</span>
           </button>
 
           <a
             href="#plans"
             className="w-full rounded-2xl border border-hyper-lightBorder bg-hyper-lightCard/50 px-7 py-4 text-center text-sm font-bold shadow-sm backdrop-blur-md transition hover:border-hyper-indigo hover:text-hyper-indigo dark:border-hyper-darkBorder dark:bg-hyper-darkCard/50 sm:w-auto"
           >
-            查看四档套餐 ↓
+            查看四档价格与方案 ↓
           </a>
         </div>
       </section>
