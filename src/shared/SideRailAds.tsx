@@ -8,8 +8,8 @@
 //     is reachable by common laptops once OS display scaling is applied).
 //   - `InlineAds`: an in-flow card block rendered inside the content column
 //     below 1280px, where there are no side gutters at all (phones, tablets,
-//     split windows). Phones get the primary Kiword card only; from 640px up
-//     both cards sit side by side.
+//     split windows). Both cards stay in the flow and scroll with the page —
+//     stacked on phones, side by side from 640px up.
 //
 // Copy / assets / links come from the marketing brief:
 // Kiword-web/doc/marketing/side-rail-ads-content-brief.md
@@ -140,17 +140,15 @@ export default function SideRailAds() {
 /**
  * In-flow cross-sell block for the widths where `SideRailAds` is hidden
  * (below 1280px). Drop it inside the page's `max-w-4xl` content container, at
- * a natural reading break. Phones show the primary Kiword card alone so the
- * block stays compact; tablets and narrow windows show both side by side.
+ * a natural reading break. Both ad cards scroll with the page: stacked on
+ * phones, side by side from 640px up, so the two slots always stay together.
  */
 export function InlineAds() {
   return (
     <div className="xl:hidden">
       <div className="grid gap-3 sm:grid-cols-2">
         <RailCard ad={RAIL_ADS[0]} fluid />
-        <div className="hidden sm:block">
-          <RailCard ad={RAIL_ADS[1]} fluid />
-        </div>
+        <RailCard ad={RAIL_ADS[1]} fluid />
       </div>
     </div>
   );
