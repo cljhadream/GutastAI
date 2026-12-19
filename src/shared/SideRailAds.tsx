@@ -11,57 +11,20 @@
 //     split windows). Both cards stay in the flow and scroll with the page —
 //     stacked on phones, side by side from 640px up.
 //
+// Content (copy, links, logos) lives in `adsContent.ts` so a single edit
+// reaches the React pages AND the static pages under public/; only the markup
+// differs, because those static pages ship no Tailwind build.
+//
 // Copy / assets / links come from the marketing brief:
 // Kiword-web/doc/marketing/side-rail-ads-content-brief.md
 
-type RailAd = {
-  /** Stable key for the list render. */
-  key: string;
-  /** Product name, kept in English per brand rules. */
-  name: string;
-  /** Transparent-background logo asset. */
-  logo: string;
-  logoAlt: string;
-  /** Headline selling point. */
-  title: string;
-  /** One-line supporting copy. */
-  subtitle: string;
-  /** Small highlight pill. */
-  badge: string;
-  /** Tailwind classes tinting the badge. */
-  badgeCls: string;
-  /** Call-to-action label. */
-  cta: string;
-  /** Destination (new tab). */
-  href: string;
-};
+import { RAIL_ADS, type AdTone, type RailAd } from './adsContent';
 
-const RAIL_ADS: RailAd[] = [
-  {
-    key: 'kiword',
-    name: 'Kiword',
-    logo: 'https://www.kiword.app/assets/logo.webp',
-    logoAlt: 'Kiword',
-    title: '开口即成文的听写软件',
-    subtitle: '本地运行，隐私不上云',
-    badge: '邀请好友，双方各得 3 个月会员',
-    badgeCls: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-    cta: '分享得 3 个月会员',
-    href: 'https://www.kiword.app/?utm_source=gutast.com&utm_medium=side_rail&utm_campaign=kiword_siderail',
-  },
-  {
-    key: 'kiword-listen',
-    name: 'Kiword Listen',
-    logo: 'https://www.kiword.app/assets/listen-logo.webp',
-    logoAlt: 'Kiword Listen',
-    title: '会议、录课、面试录音转写软件',
-    subtitle: 'MCP 一键接入 Claude / Codex',
-    badge: '开源免费',
-    badgeCls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-    cta: '了解 Kiword Listen',
-    href: 'https://www.kiword.app/listen?utm_source=gutast.com&utm_medium=side_rail&utm_campaign=listen_siderail',
-  },
-];
+/** Tailwind tint per badge tone. */
+const BADGE_CLS: Record<AdTone, string> = {
+  amber: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
+  emerald: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+};
 
 /**
  * A single vertical ad card. The whole card is one link so a click anywhere
@@ -105,7 +68,7 @@ function RailCard({ ad, fluid = false }: { ad: RailAd; fluid?: boolean }) {
 
       {/* Highlight pill */}
       <span
-        className={`mt-3 inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold ${ad.badgeCls}`}
+        className={`mt-3 inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold ${BADGE_CLS[ad.tone]}`}
       >
         {ad.badge}
       </span>

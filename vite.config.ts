@@ -1,8 +1,10 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import prerender from '@prerenderer/rollup-plugin';
+import { ADS_CSS, renderInlineAdsHtml, renderRailAdsHtml } from './src/shared/adsContent';
 
 // Resolve a project-root-relative path (package.json sets "type": "module",
 // so __dirname is unavailable in this config file).
@@ -114,6 +116,59 @@ function prerenderSnapshotWriteback(): Plugin {
   };
 }
 
+// ---------------------------------------------------------------------------
+// Cross-sell ad injection for the hand-written static pages.
+//
+// React landing pages get the Kiword cards from src/shared/SideRailAds.tsx,
+// but public/blog/*.html is plain HTML copied verbatim into dist and never
+// enters the bundle. Those pages carry two comment markers instead, and this
+// plugin swaps them for markup built from the shared ad data
+// (src/shared/adsContent.ts) once the bundle is on disk. Editing copy, links
+// or logos therefore stays a one-file change for every page, React or static.
+//
+//   <!-- kiword-ads:rail -->   -> fixed overlay for the >=1280px side gutters
+//   <!-- kiword-ads:inline --> -> in-flow block for the widths below 1280px
+//
+// The matching stylesheet is appended to <head> in the same pass.
+// ---------------------------------------------------------------------------
+const ADS_MARKER_RAIL = '<!-- kiword-ads:rail -->';
+const ADS_MARKER_INLINE = '<!-- kiword-ads:inline -->';
+
+function injectStaticAds(): Plugin {
+  return {
+    name: 'inject-static-ads',
+    apply: 'build',
+    closeBundle() {
+      const blogDir = rootPath('./dist/blog');
+      if (!existsSync(blogDir)) return;
+      const injected: string[] = [];
+      for (const file of readdirSync(blogDir)) {
+        if (!file.endsWith('.html')) continue;
+        const filePath = join(blogDir, file);
+        const html = readFileSync(filePath, 'utf8');
+        if (!html.includes(ADS_MARKER_RAIL) && !html.includes(ADS_MARKER_INLINE)) continue;
+        writeFileSync(
+          filePath,
+          html
+            .replace(ADS_MARKER_RAIL, renderRailAdsHtml())
+            .replace(ADS_MARKER_INLINE, renderInlineAdsHtml())
+            .replace('</head>', `<style>${ADS_CSS}</style>\n</head>`),
+        );
+        injected.push(file);
+      }
+      // A missing marker means the page silently ships without ads, which is
+      // exactly the failure this plugin exists to prevent — fail loudly.
+      if (injected.length === 0) {
+        throw new Error(
+          '[inject-static-ads] No static page under public/blog carried the ad ' +
+          `markers (${ADS_MARKER_RAIL} / ${ADS_MARKER_INLINE}).`,
+        );
+      }
+      console.log(`[ads] injected into ${injected.length} static page(s): ${injected.join(', ')}`);
+    },
+  };
+}
+
 // https://vitejs.dev/config/
 export default defineConfig({
   // Multi-page app: one FLAT HTML template per landing page (<route>.html).
@@ -212,5 +267,8 @@ export default defineConfig({
     // MUST stay after prerender(...): rendering happens in the prerender
     // plugin's generateBundle; this consumes the captured snapshots.
     prerenderSnapshotWriteback(),
+    // Runs last, after the public dir has been copied into dist: expands the
+    // ad markers of the hand-written static pages.
+    injectStaticAds(),
   ],
 });
