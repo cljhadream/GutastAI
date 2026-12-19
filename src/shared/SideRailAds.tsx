@@ -1,13 +1,15 @@
-// Floating side-rail ad cards shared by the Gutast tool pages
-// (/claude-ip, /codex-reset).
+// Cross-sell ad cards for the Kiword product family, shared by the Gutast tool
+// pages (/claude-ip, /codex-reset).
 //
-// Cross-sells the Kiword product family to the tool pages' audience (visitors
-// who are troubleshooting their Claude / Codex account environment). Rendered
-// as a fixed overlay so the two cards follow the scroll, pinned to the left and
-// right gutters of the content column. Kept out of <main> flow so it never
-// affects the tool's layout, and hidden below 1280px where the gutters are too
-// narrow (1280px is reachable by common laptops once OS display scaling is
-// applied).
+// Two placements that never show at the same time, so a visitor sees the cards
+// exactly once:
+//   - `SideRailAds`: a fixed overlay pinning the cards to the left and right
+//     gutters, shown from 1280px up where the gutters are wide enough (1280px
+//     is reachable by common laptops once OS display scaling is applied).
+//   - `InlineAds`: an in-flow card block rendered inside the content column
+//     below 1280px, where there are no side gutters at all (phones, tablets,
+//     split windows). Phones get the primary Kiword card only; from 640px up
+//     both cards sit side by side.
 //
 // Copy / assets / links come from the marketing brief:
 // Kiword-web/doc/marketing/side-rail-ads-content-brief.md
@@ -65,15 +67,18 @@ const RAIL_ADS: RailAd[] = [
  * A single vertical ad card. The whole card is one link so a click anywhere
  * opens the product in a new tab (per the brief), while the CTA is simply a
  * styled element inside it — no nested interactive controls.
+ *
+ * `fluid` switches the fixed rail width for the full-width inline placement.
  */
-function RailCard({ ad }: { ad: RailAd }) {
+function RailCard({ ad, fluid = false }: { ad: RailAd; fluid?: boolean }) {
+  const width = fluid ? 'w-full' : 'w-40 2xl:w-56';
   return (
     <a
       href={ad.href}
       target="_blank"
       rel="noopener"
       aria-label={`${ad.name}：${ad.title}`}
-      className="group pointer-events-auto block w-40 rounded-2xl border border-hyper-lightBorder bg-hyper-lightCard p-4 shadow-lg transition duration-200 hover:border-hyper-orange/50 hover:shadow-xl 2xl:w-56 dark:border-hyper-darkBorder dark:bg-hyper-darkCard"
+      className={`group pointer-events-auto block ${width} rounded-2xl border border-hyper-lightBorder bg-hyper-lightCard p-4 shadow-lg transition duration-200 hover:border-hyper-orange/50 hover:shadow-xl dark:border-hyper-darkBorder dark:bg-hyper-darkCard`}
     >
       {/* Logo + product name */}
       <div className="flex items-center gap-2">
@@ -126,6 +131,25 @@ export default function SideRailAds() {
         </div>
         <div className="absolute right-6 top-1/2 -translate-y-1/2">
           <RailCard ad={RAIL_ADS[1]} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * In-flow cross-sell block for the widths where `SideRailAds` is hidden
+ * (below 1280px). Drop it inside the page's `max-w-4xl` content container, at
+ * a natural reading break. Phones show the primary Kiword card alone so the
+ * block stays compact; tablets and narrow windows show both side by side.
+ */
+export function InlineAds() {
+  return (
+    <div className="xl:hidden">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <RailCard ad={RAIL_ADS[0]} fluid />
+        <div className="hidden sm:block">
+          <RailCard ad={RAIL_ADS[1]} fluid />
         </div>
       </div>
     </div>

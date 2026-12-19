@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import AppShell, { WechatIcon } from '../../shared/AppShell';
-import SideRailAds from '../../shared/SideRailAds';
+import SideRailAds, { InlineAds } from '../../shared/SideRailAds';
 import {
   SNAPSHOT_ELEMENT_ID,
   averageIntervalMs,
@@ -731,6 +731,10 @@ export default function CodexResetPage() {
             </div>
           )}
         </section>
+
+        {/* In-flow cross-sell cards for the widths where the side rails are
+            hidden (<1280px): after the tracker content, before the FAQ */}
+        <InlineAds />
 
         {/* ================= FAQ (collapsible) ================= */}
         <section aria-label="常见问题" className="mt-10">

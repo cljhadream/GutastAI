@@ -1,5 +1,5 @@
 ﻿import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import SideRailAds from '../../shared/SideRailAds';
+import SideRailAds, { InlineAds } from '../../shared/SideRailAds';
 import { SUPPORTED_REGIONS } from './supportedRegions';
 import {
   API_HOST,
@@ -3003,6 +3003,11 @@ export default function ClaudeRiskCheckPage() {
             </p>
           </DashCard>
         </div>
+
+        {/* ===== In-flow cross-sell cards for the widths where the side rails
+            are hidden (<1280px). Sits right after the detector output, where a
+            risky exit IP makes the residential-IP pitch most relevant ===== */}
+        <InlineAds />
 
         {/* ===== IP 类型 × 适用场景 matrix: static reference content, prerendered
             for crawlers and for readers deciding whether to swap the exit ===== */}
